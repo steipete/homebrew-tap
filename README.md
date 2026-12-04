@@ -79,6 +79,8 @@ Both macOS workflows use the Apple Silicon `xcode-27` runner and explicitly trus
 
 Run `python3 -B -m unittest discover -s tests -v` and `brew style Casks/*.rb` before submitting changes. The `Tap Tests` workflow also loads every cask with Homebrew and generates its API metadata on pull requests and pushes to `main`.
 
+With this checkout tapped and trusted, run `brew ruby tests/test_codexbar_upgrade.rb` to check CodexBar upgrade detection. CodexBar disables Sparkle in Homebrew installations, so its cask must leave `auto_updates` unset and let Homebrew offer upgrades, including for users who skip self-updating casks. Release updates preserve this policy.
+
 Use a plain `url` stanza for casks; Homebrew handles URL verification by default and has deprecated the `verified:` parameter.
 
 ## Update / Uninstall

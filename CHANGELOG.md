@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Let Homebrew offer CodexBar upgrades when self-updating casks are skipped; CodexBar disables Sparkle in Homebrew installations. Thanks @Ninzero!
+
 - Fix tap tests and cask API metadata generation with Homebrew's explicit third-party tap trust requirement.
 
 - Update sonoscli to 0.3.5 with the Go 1.27.3 security fix, signed native macOS archives, Linux support, and compatibility with verified release handoffs.

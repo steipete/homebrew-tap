@@ -20,6 +20,32 @@ SPEC.loader.exec_module(update_formula)
 
 
 class UpdateFormulaTest(unittest.TestCase):
+    def test_codexbar_release_update_preserves_homebrew_upgrade_policy(self) -> None:
+        source = (ROOT / "Casks" / "codexbar.rb").read_text()
+        original_cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            (root / "Casks").mkdir()
+            cask_path = root / "Casks" / "codexbar.rb"
+            cask_path.write_text(source)
+            os.chdir(root)
+            try:
+                with mock.patch.object(update_formula, "sha256", return_value="c" * 64) as digest:
+                    update_formula.update_cask(
+                        "codexbar", "steipete/CodexBar", "v99.0.0", "CodexBar-macos-universal-99.0.0.zip"
+                    )
+                updated = cask_path.read_text()
+            finally:
+                os.chdir(original_cwd)
+
+        digest.assert_called_once_with(
+            "https://github.com/steipete/CodexBar/releases/download/v99.0.0/CodexBar-macos-universal-99.0.0.zip"
+        )
+        self.assertIn('version "99.0.0"', updated)
+        self.assertIn('sha256 "' + "c" * 64 + '"', updated)
+        self.assertNotIn("auto_updates", updated)
+        self.assertIn('binary "#{appdir}/CodexBar.app/Contents/Helpers/CodexBarCLI", target: "codexbar"', updated)
+
     def run_main_in_temp_tap(self, formula_text: str, *args: str) -> str:
         original_cwd = os.getcwd()
         with tempfile.TemporaryDirectory() as directory:
