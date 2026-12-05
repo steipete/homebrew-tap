@@ -1,26 +1,26 @@
 class Spogo < Formula
   desc "Spotify power CLI using web cookies"
   homepage "https://github.com/openclaw/spogo"
-  version "0.13.2"
+  version "0.13.3"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/openclaw/spogo/releases/download/v0.13.2/spogo_0.13.2_darwin_arm64.tar.gz"
-      sha256 "a230b339eed2e17ad79f79a3672982ab0ac43e8659cf716778e31495fbf97b61"
+      url "https://github.com/openclaw/spogo/releases/download/v0.13.3/spogo_0.13.3_darwin_arm64.tar.gz"
+      sha256 "d6693fca01534b9f0d19c7e20d5dae8b898628275130e160ea83578b3ce3f3e6"
     else
-      url "https://github.com/openclaw/spogo/releases/download/v0.13.2/spogo_0.13.2_darwin_amd64.tar.gz"
-      sha256 "367d45bec4f411a8c6f1fd0ba4fde5bd5d21cc10e314a3e22621b307f987f5c2"
+      url "https://github.com/openclaw/spogo/releases/download/v0.13.3/spogo_0.13.3_darwin_amd64.tar.gz"
+      sha256 "6f1712cfdcf221509116e4c3a1d38dd54d8538f914536a3020650aea0cef43f9"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
-      url "https://github.com/openclaw/spogo/releases/download/v0.13.2/spogo_0.13.2_linux_arm64.tar.gz"
-      sha256 "1b5a3d95545774fe316236925502f3917e7280d10d1181cac018bbb07f2f6c2c"
+      url "https://github.com/openclaw/spogo/releases/download/v0.13.3/spogo_0.13.3_linux_arm64.tar.gz"
+      sha256 "84c059ffa0f8ef19379fa9b4e53802d4392d02496632198dc485698d7f6d0fab"
     else
-      url "https://github.com/openclaw/spogo/releases/download/v0.13.2/spogo_0.13.2_linux_amd64.tar.gz"
-      sha256 "7e0a0a656441b9ef60871ba19479f865074e682b820075e68002e7af5457eaf1"
+      url "https://github.com/openclaw/spogo/releases/download/v0.13.3/spogo_0.13.3_linux_amd64.tar.gz"
+      sha256 "6ef7447c5de6be57b542a8a195eedf01eac158e5e0298d98e3316a7f2d4b7f9c"
     end
   end
 
