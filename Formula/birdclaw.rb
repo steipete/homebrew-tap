@@ -3,8 +3,8 @@ require "language/node"
 class Birdclaw < Formula
   desc "Local Twitter memory for archives, DMs, likes, bookmarks, and moderation"
   homepage "https://github.com/steipete/birdclaw"
-  url "https://registry.npmjs.org/birdclaw/-/birdclaw-0.17.1.tgz"
-  sha256 "51bea1bf2f3bfc06cc3b0c959144cee47e57135c33e330c2af77134d2979a91a"
+  url "https://registry.npmjs.org/birdclaw/-/birdclaw-0.18.0.tgz"
+  sha256 "0ae1348a373b1dd8a3c89c6a494c5e824040e7bb9aea377e8acd4437dd808c13"
   license "MIT"
 
   depends_on "node"
