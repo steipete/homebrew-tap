@@ -97,7 +97,7 @@
     "arm64_sonoma"
   ],
   "tap": "steipete/tap",
-  "tap_git_head": "ee2e717b49fc3749159328d26bb1669762865fbc",
+  "tap_git_head": "ab49b80097a684b51b820dd211c8d52aa028a07e",
   "token": "codexbar",
   "url": "https://github.com/steipete/CodexBar/releases/download/v0.85.0/CodexBar-macos-universal-0.85.0.zip",
   "url_specs": {},
