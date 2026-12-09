@@ -84,7 +84,7 @@
     "arm64_sequoia"
   ],
   "tap": "steipete/tap",
-  "tap_git_head": "fe855cd62b677e59f02bc049293a67eb0e6ebf59",
+  "tap_git_head": "7c56c30167237b58185d5ae9e270ceee68670931",
   "token": "trimmy",
   "url": "https://github.com/steipete/Trimmy/releases/download/v0.11.7/Trimmy-0.11.7.zip",
   "url_specs": {},
