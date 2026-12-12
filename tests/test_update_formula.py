@@ -20,6 +20,36 @@ SPEC.loader.exec_module(update_formula)
 
 
 class UpdateFormulaTest(unittest.TestCase):
+    def test_poltergeist_release_update_preserves_macos_requirement(self) -> None:
+        source = (ROOT / "Formula" / "poltergeist.rb").read_text()
+        original_cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            (root / "Formula").mkdir()
+            formula_path = root / "Formula" / "poltergeist.rb"
+            formula_path.write_text(source)
+            os.chdir(root)
+            try:
+                with (
+                    mock.patch.object(update_formula, "sha256", return_value="c" * 64) as digest,
+                    mock.patch.object(sys, "argv", [
+                        "update_formula.py", "--formula", "poltergeist",
+                        "--tag", "v99.0.0", "--repository", "steipete/poltergeist",
+                        "--macos-artifact", "poltergeist-macos-universal-v99.0.0.tar.gz",
+                    ]),
+                ):
+                    update_formula.main()
+                updated = formula_path.read_text()
+            finally:
+                os.chdir(original_cwd)
+
+        digest.assert_called_once_with(
+            "https://github.com/steipete/poltergeist/releases/download/v99.0.0/poltergeist-macos-universal-v99.0.0.tar.gz"
+        )
+        self.assertIn('depends_on :macos', updated)
+        self.assertIn('depends_on "watchman"', updated)
+        self.assertIn('sha256 "' + "c" * 64 + '"', updated)
+
     def test_codexbar_release_update_preserves_homebrew_upgrade_policy(self) -> None:
         source = (ROOT / "Casks" / "codexbar.rb").read_text()
         original_cwd = os.getcwd()

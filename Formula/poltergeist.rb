@@ -5,6 +5,7 @@ class Poltergeist < Formula
   sha256 "6944a9445a15224941332b00fe973b00d04a8c89914db179c3fefe7baac8e945"
   license "MIT"
 
+  depends_on :macos
   depends_on "watchman"
 
   def install

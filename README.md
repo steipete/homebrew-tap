@@ -81,6 +81,8 @@ Run `python3 -B -m unittest discover -s tests -v` and `brew style Casks/*.rb` be
 
 With this checkout tapped and trusted, run `brew ruby tests/test_codexbar_upgrade.rb` to check CodexBar upgrade detection. CodexBar disables Sparkle in Homebrew installations, so its cask must leave `auto_updates` unset and let Homebrew offer upgrades, including for users who skip self-updating casks. Release updates preserve this policy.
 
+Run `brew ruby tests/test_poltergeist_platform.rb` to check that Poltergeist's macOS-only universal release binaries reject Linux installations. The release updater preserves this platform requirement.
+
 Use a plain `url` stanza for casks; Homebrew handles URL verification by default and has deprecated the `verified:` parameter.
 
 ## Update / Uninstall

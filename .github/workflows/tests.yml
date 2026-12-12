@@ -32,3 +32,6 @@ jobs:
 
       - name: Check CodexBar upgrade detection
         run: brew ruby tests/test_codexbar_upgrade.rb
+
+      - name: Check Poltergeist platform requirements
+        run: brew ruby tests/test_poltergeist_platform.rb
