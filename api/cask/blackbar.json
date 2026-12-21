@@ -81,7 +81,7 @@
     "arm64_sonoma"
   ],
   "tap": "steipete/tap",
-  "tap_git_head": "ea7a03aeacb40e342cace029595f1597c420ee0a",
+  "tap_git_head": "171643c07b396fe225cc37b20289aa471e2e57d8",
   "token": "blackbar",
   "url": "https://github.com/steipete/BlackBar/releases/download/v0.3.5/BlackBar-0.3.5.zip",
   "url_specs": {},
