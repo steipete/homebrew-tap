@@ -63,6 +63,10 @@ permissions:
 jobs:
   update-formula:
     runs-on: ubuntu-latest
+    env:
+      FORMULA: ${{ inputs.formula }}
+      TAG: ${{ inputs.tag }}
+      CASK: ${{ inputs.cask }}
     steps:
       - name: Checkout tap repository
         uses: actions/checkout@v7
@@ -74,59 +78,26 @@ jobs:
 
       - name: Update formula
         env:
+          REPOSITORY: ${{ inputs.repository }}
           ASSETS_JSON: ${{ inputs.assets }}
+          DESCRIPTION: ${{ inputs.description }}
+          MACOS_ARTIFACT: ${{ inputs.macos_artifact }}
+          LINUX_URL: ${{ inputs.linux_url }}
+          ARTIFACT_TEMPLATE: ${{ inputs.artifact_template }}
+          ARTIFACT_URL: ${{ inputs.artifact_url }}
+          TARGET_ALIASES: ${{ inputs.target_aliases }}
+          CASK_ARTIFACT: ${{ inputs.cask_artifact }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          args=(
-            --formula "${{ inputs.formula }}"
-            --tag "${{ inputs.tag }}"
-            --repository "${{ inputs.repository }}"
-          )
-
-          if [ -n "$ASSETS_JSON" ]; then
-            args+=(--assets-json "$ASSETS_JSON")
-          fi
-
-          if [ -n "${{ inputs.description }}" ]; then
-            args+=(--description "${{ inputs.description }}")
-          fi
-
-          if [ -n "${{ inputs.macos_artifact }}" ]; then
-            args+=(--macos-artifact "${{ inputs.macos_artifact }}")
-          fi
-
-          if [ -n "${{ inputs.linux_url }}" ]; then
-            args+=(--linux-url "${{ inputs.linux_url }}")
-          fi
-
-          if [ -n "${{ inputs.artifact_template }}" ]; then
-            args+=(--artifact-template "${{ inputs.artifact_template }}")
-          fi
-
-          if [ -n "${{ inputs.artifact_url }}" ]; then
-            args+=(--artifact-url "${{ inputs.artifact_url }}")
-          fi
-
-          if [ -n "${{ inputs.target_aliases }}" ]; then
-            args+=(--target-aliases "${{ inputs.target_aliases }}")
-          fi
-
-          if [ -n "${{ inputs.cask }}" ]; then
-            args+=(--cask "${{ inputs.cask }}")
-          fi
-
-          if [ -n "${{ inputs.cask_artifact }}" ]; then
-            args+=(--cask-artifact "${{ inputs.cask_artifact }}")
-          fi
-
-          python3 .github/scripts/update_formula.py "${args[@]}"
+          python3 .github/scripts/update_formula.py \
+            --formula="$FORMULA" --tag="$TAG" --repository="$REPOSITORY" \
+            --assets-json="$ASSETS_JSON" --description="$DESCRIPTION" \
+            --macos-artifact="$MACOS_ARTIFACT" --linux-url="$LINUX_URL" \
+            --artifact-template="$ARTIFACT_TEMPLATE" --artifact-url="$ARTIFACT_URL" \
+            --target-aliases="$TARGET_ALIASES" --cask="$CASK" --cask-artifact="$CASK_ARTIFACT"
 
       - name: Commit and push
         run: |
-          FORMULA="${{ inputs.formula }}"
-          TAG="${{ inputs.tag }}"
-          CASK="${{ inputs.cask }}"
-
           git add "Formula/${FORMULA}.rb"
           if [ -n "$CASK" ]; then
             git add "Casks/${CASK}.rb"

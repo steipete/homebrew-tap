@@ -1,6 +1,6 @@
 # steipete’s Homebrew Tap
 
-Homebrew tap for shipping my CLI tools + a few macOS apps.
+Install command-line tools and macOS apps from this tap.
 
 ## Install
 
@@ -26,31 +26,37 @@ brew install --cask steipete/tap/<name>
 - `blucli` — Play, group, and automate BluOS
 - `birdclaw` — Local Twitter memory for archives, DMs, likes, bookmarks, and moderation
 - `camsnap` — One command to grab frames, clips, or motion alerts from RTSP/ONVIF cams
-- `codexbar` — CodexBar CLI (Linuxbrew)
+- `canvas` — Visual workspace for agents
+- `clawdex` — Local contact index backed by Markdown and Git
+- `codexbar` — CodexBar CLI for macOS and Linux
+- `crabbox` — Remote software testing and execution
 - `eightctl` — Control Eight Sleep Pods from the terminal
-- `gifgrep` — Grep the GIF. Stick the landing.
+- `gifgrep` — Search for GIFs from the command line
 - `imsg` — Send and read iMessage / SMS from the terminal
-- `mcporter` — Model Context Protocol runtime and CLI generator (`0.12.3`: typed-array signatures and refreshed dependencies)
+- `mcporter` — Model Context Protocol runtime and CLI generator
 - `nameplate` — Click-through identity overlays for Linux remote-desktop fleets
 - `oracle` — Bundle prompts + files for second-model review
 - `ordercli` — Multi-provider order CLI (Foodora, Deliveroo)
-- `peekaboo` — Lightning-fast macOS screenshots & AI vision analysis
+- `peekaboo` — macOS screenshots and image analysis
 - `poltergeist` — Universal file watcher with auto-rebuild for any language or build system
+- `remindctl` — Manage Apple Reminders
 - `sag` — Command-line ElevenLabs TTS with mac-style flags
 - `sonoscli` — Control Sonos speakers from the command line
 - `songsee` — Spectral visualization CLI for audio files
+- `spogo` — Control Spotify from the terminal
 - `tmuxwatch` — Live tmux dashboard with Bubble Tea UI
 
 ### Casks
 
 - `blackbar` — Menu bar app for Blacksmith CI status and live vCPU usage
 - `codexbar` — Menu bar usage monitor for Codex and Claude
+- `nameplate` — Identity overlays for Apple Silicon Macs
 - `repobar` — Menu bar GitHub repo status at a glance
 - `trimmy` — Paste-once, run-once clipboard cleaner for terminal snippets
 
 ## Updating Formulae
 
-Run the `Update Formula` workflow with:
+The `Update Formula` workflow accepts these inputs.
 
 - `formula`: formula name, e.g. `tmuxwatch`
 - `tag`: release tag, e.g. `v0.7.0`
@@ -59,7 +65,7 @@ Run the `Update Formula` workflow with:
 
 When `assets` is present, the updater uses each filename and checksum verbatim, downloads every release asset, and refuses to commit unless the downloaded SHA-256 matches. Without it, the workflow preserves the legacy single-URL, template, alias, and filename-guessing paths for older callers. Formulae with unsupported custom platform layouts still need manual updates.
 
-New release assets may briefly return 404 while publishing; the updater waits with exponential backoff. Concurrent formula updates rebase onto the latest `main` before retrying their push.
+The updater verifies downloads and renders the formula and optional cask before writing either file. It retries missing release assets with exponential backoff. Concurrent formula updates rebase onto the latest `main` before retrying their push.
 
 ## Cask API Metadata
 
@@ -114,7 +120,3 @@ Homebrew formulae don’t support `--zap`. Delete these to “factory reset”:
 - `oracle`: `~/.oracle/`
 - `ordercli`: `~/Library/Application Support/ordercli/config.json`
 - `sonoscli`: `~/Library/Application Support/sonoscli/config.json`
-
-## Local Source Checkouts (Peter)
-
-All referenced projects live next to this repo under `~/Projects/<repo>`.

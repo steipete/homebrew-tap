@@ -80,20 +80,6 @@ class GenerateCaskApiTest(unittest.TestCase):
                     source_head="b" * 40,
                 )
 
-    def test_local_state_defaults_match_static_api_behavior(self) -> None:
-        self.assertEqual(
-            generate_cask_api.LOCAL_STATE_DEFAULTS,
-            {
-                "installed": None,
-                "installed_time": None,
-                "bundle_version": None,
-                "bundle_short_version": None,
-                "pinned": False,
-                "pinned_version": None,
-                "outdated": False,
-            },
-        )
-
     def test_brew_metadata_normalizes_machine_local_state(self) -> None:
         payload = self.metadata(
             "steipete/tap",
@@ -117,8 +103,10 @@ class GenerateCaskApiTest(unittest.TestCase):
         with mock.patch.object(generate_cask_api.subprocess, "run", return_value=completed) as run:
             metadata = generate_cask_api.brew_metadata("steipete/tap", "alpha")
 
-        for field, expected in generate_cask_api.LOCAL_STATE_DEFAULTS.items():
-            self.assertEqual(metadata[field], expected)
+        for field in ("installed", "installed_time", "bundle_version", "bundle_short_version", "pinned_version"):
+            self.assertIsNone(metadata[field])
+        self.assertIs(metadata["pinned"], False)
+        self.assertIs(metadata["outdated"], False)
         command = run.call_args.args[0]
         self.assertEqual(command[-1], "steipete/tap/alpha")
         self.assertEqual(run.call_args.kwargs["env"]["HOMEBREW_NO_INSTALL_FROM_API"], "1")

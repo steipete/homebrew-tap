@@ -20,29 +20,66 @@ SPEC.loader.exec_module(update_formula)
 
 
 class UpdateFormulaTest(unittest.TestCase):
-    def test_poltergeist_release_update_preserves_macos_requirement(self) -> None:
-        source = (ROOT / "Formula" / "poltergeist.rb").read_text()
-        original_cwd = os.getcwd()
-        with tempfile.TemporaryDirectory() as directory:
-            root = pathlib.Path(directory)
-            (root / "Formula").mkdir()
-            formula_path = root / "Formula" / "poltergeist.rb"
-            formula_path.write_text(source)
-            os.chdir(root)
-            try:
-                with (
-                    mock.patch.object(update_formula, "sha256", return_value="c" * 64) as digest,
-                    mock.patch.object(sys, "argv", [
-                        "update_formula.py", "--formula", "poltergeist",
-                        "--tag", "v99.0.0", "--repository", "steipete/poltergeist",
-                        "--macos-artifact", "poltergeist-macos-universal-v99.0.0.tar.gz",
-                    ]),
-                ):
-                    update_formula.main()
-                updated = formula_path.read_text()
-            finally:
-                os.chdir(original_cwd)
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(directory.name)
+        pathlib.Path("Formula").mkdir()
+        pathlib.Path("Casks").mkdir()
 
+    def test_failed_verification_does_not_create_a_formula(self) -> None:
+        assets = {
+            target: {"name": f"demo-{target}.tar.gz", "sha256": "a" * 64}
+            for target in update_formula.RELEASE_TARGETS
+        }
+        with (
+            mock.patch.object(update_formula, "sha256", return_value="b" * 64),
+            mock.patch.object(sys, "argv", [
+                "update_formula.py", "--formula", "demo", "--repository", "example/demo",
+                "--tag", "v1.0.0", "--assets-json", json.dumps(assets),
+            ]),
+            self.assertRaisesRegex(SystemExit, "SHA-256 mismatch"),
+        ):
+            update_formula.main()
+        self.assertFalse(pathlib.Path("Formula/demo.rb").exists())
+
+    def test_failed_cask_download_preserves_existing_formula_and_cask(self) -> None:
+        formula = pathlib.Path("Formula/codexbar.rb")
+        cask = pathlib.Path("Casks/codexbar.rb")
+        for path in (formula, cask):
+            path.write_bytes((ROOT / path).read_bytes())
+
+        def download(url: str) -> str:
+            if url.endswith(".zip"):
+                raise OSError("cask download failed")
+            return "c" * 64
+
+        with (
+            mock.patch.object(update_formula, "sha256", side_effect=download),
+            mock.patch.object(sys, "argv", [
+                "update_formula.py", "--formula", "codexbar", "--repository", "steipete/CodexBar",
+                "--tag", "v99.0.0", "--cask", "codexbar", "--cask-artifact", "demo.zip",
+            ]),
+            self.assertRaisesRegex(OSError, "cask download failed"),
+        ):
+            update_formula.main()
+        for path in (formula, cask):
+            self.assertEqual(path.read_bytes(), (ROOT / path).read_bytes())
+
+    def test_poltergeist_release_update_preserves_macos_requirement(self) -> None:
+        path = pathlib.Path("Formula/poltergeist.rb")
+        path.write_bytes((ROOT / path).read_bytes())
+        with (
+            mock.patch.object(update_formula, "sha256", return_value="c" * 64) as digest,
+            mock.patch.object(sys, "argv", [
+                "update_formula.py", "--formula", "poltergeist",
+                "--tag", "v99.0.0", "--repository", "steipete/poltergeist",
+                "--macos-artifact", "poltergeist-macos-universal-v99.0.0.tar.gz",
+            ]),
+        ):
+            update_formula.main()
+        updated = path.read_text()
         digest.assert_called_once_with(
             "https://github.com/steipete/poltergeist/releases/download/v99.0.0/poltergeist-macos-universal-v99.0.0.tar.gz"
         )
@@ -51,50 +88,38 @@ class UpdateFormulaTest(unittest.TestCase):
         self.assertIn('sha256 "' + "c" * 64 + '"', updated)
 
     def test_codexbar_release_update_preserves_homebrew_upgrade_policy(self) -> None:
-        source = (ROOT / "Casks" / "codexbar.rb").read_text()
-        original_cwd = os.getcwd()
-        with tempfile.TemporaryDirectory() as directory:
-            root = pathlib.Path(directory)
-            (root / "Casks").mkdir()
-            cask_path = root / "Casks" / "codexbar.rb"
-            cask_path.write_text(source)
-            os.chdir(root)
-            try:
-                with mock.patch.object(update_formula, "sha256", return_value="c" * 64) as digest:
-                    update_formula.update_cask(
-                        "codexbar", "steipete/CodexBar", "v99.0.0", "CodexBar-macos-universal-99.0.0.zip"
-                    )
-                updated = cask_path.read_text()
-            finally:
-                os.chdir(original_cwd)
-
-        digest.assert_called_once_with(
+        formula = pathlib.Path("Formula/codexbar.rb")
+        cask = pathlib.Path("Casks/codexbar.rb")
+        for path in (formula, cask):
+            path.write_bytes((ROOT / path).read_bytes())
+        with (
+            mock.patch.object(update_formula, "sha256", return_value="c" * 64) as digest,
+            mock.patch.object(sys, "argv", [
+                "update_formula.py", "--formula", "codexbar",
+                "--tag", "v99.0.0", "--repository", "steipete/CodexBar",
+                "--cask", "codexbar", "--cask-artifact", "CodexBar-macos-universal-{version}.zip",
+            ]),
+        ):
+            update_formula.main()
+        digest.assert_called_with(
             "https://github.com/steipete/CodexBar/releases/download/v99.0.0/CodexBar-macos-universal-99.0.0.zip"
         )
+        updated = cask.read_text()
+        self.assertIn('version "99.0.0"', formula.read_text())
         self.assertIn('version "99.0.0"', updated)
         self.assertIn('sha256 "' + "c" * 64 + '"', updated)
         self.assertNotIn("auto_updates", updated)
         self.assertIn('binary "#{appdir}/CodexBar.app/Contents/Helpers/CodexBarCLI", target: "codexbar"', updated)
 
     def run_main_in_temp_tap(self, formula_text: str, *args: str) -> str:
-        original_cwd = os.getcwd()
-        with tempfile.TemporaryDirectory() as directory:
-            root = pathlib.Path(directory)
-            formula_dir = root / "Formula"
-            formula_dir.mkdir()
-            formula_path = formula_dir / "sonoscli.rb"
-            formula_path.write_text(formula_text)
-
-            os.chdir(root)
-            try:
-                with (
-                    mock.patch.object(update_formula, "sha256", return_value="c" * 64),
-                    mock.patch.object(sys, "argv", ["update_formula.py", *args]),
-                ):
-                    update_formula.main()
-                return formula_path.read_text()
-            finally:
-                os.chdir(original_cwd)
+        path = pathlib.Path("Formula/sonoscli.rb")
+        path.write_text(formula_text)
+        with (
+            mock.patch.object(update_formula, "sha256", return_value="c" * 64),
+            mock.patch.object(sys, "argv", ["update_formula.py", *args]),
+        ):
+            update_formula.main()
+        return path.read_text()
 
     def test_sha256_retries_missing_release_asset_with_backoff(self) -> None:
         response = mock.MagicMock()
@@ -422,349 +447,86 @@ end
         self.assertIn('sha256 "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"', updated)
         self.assertIn('url "https://github.com/steipete/CodexBar/releases/download/v#{version}/CodexBar-macos-universal-#{version}.zip"\n', updated)
 
-    def test_arm64_macos_artifact_keeps_top_level_arch_restriction(self) -> None:
-        text = '''class Sonoscli < Formula
-  desc "Control Sonos speakers from the command-line"
-  homepage "https://github.com/steipete/sonoscli"
-  url "https://github.com/steipete/sonoscli/releases/download/v0.3.1/sonoscli_0.3.1_darwin_arm64.tar.gz"
+    def update_macos(
+        self,
+        artifact: str,
+        *,
+        dependencies: str = "  depends_on arch: :arm64",
+        repository: str = "steipete/sonoscli",
+        alias: str = "",
+    ) -> str:
+        text = f'''class Sonoscli < Formula
+  homepage "https://github.com/{repository}"
+  url "https://github.com/{repository}/releases/download/v0.3.1/sonoscli_0.3.1_darwin_arm64.tar.gz"
   version "0.3.1"
-  sha256 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  sha256 "{'a' * 64}"
   license "MIT"
 
-  depends_on arch: :arm64
+{dependencies}
 
   def install
     bin.install Dir["**/sonos"].first => "sonos"
   end
 end
 '''
-
-        updated = self.run_main_in_temp_tap(
-            text,
-            "--formula",
-            "sonoscli",
-            "--tag",
-            "v0.3.2",
-            "--repository",
-            "steipete/sonoscli",
-            "--macos-artifact",
-            "sonoscli_0.3.2_darwin_arm64.tar.gz",
+        return self.run_main_in_temp_tap(
+            text, "--formula", "sonoscli", "--tag", "v0.3.2", "--repository", repository,
+            "--macos-artifact", artifact, *(["--target-aliases", alias] if alias else []),
         )
 
-        self.assertIn("sonoscli_0.3.2_darwin_arm64.tar.gz", updated)
-        self.assertIn('sha256 "' + "c" * 64 + '"', updated)
-        self.assertIn("depends_on arch: :arm64", updated)
+    def test_arm64_artifacts_ignore_universal_in_repo_or_filename_prefix(self) -> None:
+        for repository, artifact in (
+            ("steipete/sonoscli", "sonoscli_0.3.2_darwin_arm64.tar.gz"),
+            ("steipete/macos-universal-tools", "sonoscli_0.3.2_darwin_arm64.tar.gz"),
+            ("steipete/sonoscli", "macos-universal-tools_0.3.2_darwin_arm64.tar.gz"),
+        ):
+            with self.subTest(repository=repository, artifact=artifact):
+                updated = self.update_macos(artifact, repository=repository)
+                self.assertIn(artifact, updated)
+                self.assertIn('sha256 "' + "c" * 64 + '"', updated)
+                self.assertIn("depends_on arch: :arm64", updated)
 
-    def test_universal_macos_artifact_removes_top_level_arm64_restriction_idempotently(self) -> None:
-        text = '''class Sonoscli < Formula
-  desc "Control Sonos speakers from the command-line"
-  homepage "https://github.com/steipete/sonoscli"
-  url "https://github.com/steipete/sonoscli/releases/download/v0.3.1/sonoscli_0.3.1_darwin_arm64.tar.gz"
-  version "0.3.1"
-  sha256 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  license "MIT"
+    def test_universal_macos_artifacts_remove_arm64_idempotently(self) -> None:
+        for artifact, alias in (
+            ("sonoscli_0.3.2_macos-universal.tar.gz", ""),
+            ("sonoscli_0.3.2_darwin_universal.tar.zst", ""),
+            ("sonoscli_0.3.2_fat.tar.gz", "darwin_universal=fat"),
+        ):
+            with self.subTest(artifact=artifact):
+                updated = self.update_macos(artifact, alias=alias)
+                self.assertIn(artifact, updated)
+                self.assertIn('version "0.3.2"', updated)
+                self.assertIn('sha256 "' + "c" * 64 + '"', updated)
+                self.assertNotIn("depends_on arch: :arm64", updated)
+                self.assertIn("depends_on :macos", updated)
+                self.assertEqual(updated, update_formula.remove_top_level_arm64_dependency_for_universal_macos(
+                    updated, artifact, update_formula.parse_target_aliases(alias), "0.3.2",
+                ))
 
-  depends_on arch: :arm64
+    def test_universal_macos_preserves_other_requirements(self) -> None:
+        artifact = "sonoscli_0.3.2_macos-universal.tar.gz"
+        dependencies = '  depends_on arch: :x86_64\n  depends_on "libusb"'
+        self.assertIn(dependencies, self.update_macos(artifact, dependencies=dependencies))
 
-  def install
-    bin.install Dir["**/sonos"].first => "sonos"
-  end
-end
-'''
-
-        updated = self.run_main_in_temp_tap(
-            text,
-            "--formula",
-            "sonoscli",
-            "--tag",
-            "v0.3.2",
-            "--repository",
-            "steipete/sonoscli",
-            "--macos-artifact",
-            "sonoscli_0.3.2_macos-universal.tar.gz",
-        )
-        updated_again = update_formula.remove_top_level_arm64_dependency_for_universal_macos(
-            updated,
-            "https://github.com/steipete/sonoscli/releases/download/v0.3.2/sonoscli_0.3.2_macos-universal.tar.gz",
-            {},
-            "0.3.2",
-        )
-
-        self.assertIn("sonoscli_0.3.2_macos-universal.tar.gz", updated)
-        self.assertIn('version "0.3.2"', updated)
-        self.assertIn('sha256 "' + "c" * 64 + '"', updated)
-        self.assertNotIn("depends_on arch: :arm64", updated)
-        self.assertIn("depends_on :macos", updated)
-        self.assertEqual(updated_again, updated)
-
-    def test_universal_macos_artifact_leaves_other_arch_syntax_unchanged(self) -> None:
-        text = '''class Sonoscli < Formula
-  desc "Control Sonos speakers from the command-line"
-  homepage "https://github.com/steipete/sonoscli"
-  url "https://github.com/steipete/sonoscli/releases/download/v0.3.1/sonoscli_0.3.1_darwin_arm64.tar.gz"
-  version "0.3.1"
-  sha256 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  license "MIT"
-
-  depends_on arch: :x86_64
-  depends_on "libusb"
-
-  def install
-    bin.install Dir["**/sonos"].first => "sonos"
-  end
-end
-'''
-
-        updated = self.run_main_in_temp_tap(
-            text,
-            "--formula",
-            "sonoscli",
-            "--tag",
-            "v0.3.2",
-            "--repository",
-            "steipete/sonoscli",
-            "--macos-artifact",
-            "sonoscli_0.3.2_macos-universal.tar.gz",
-        )
-
-        self.assertIn("depends_on arch: :x86_64", updated)
-        self.assertIn('depends_on "libusb"', updated)
-
-    def test_universal_repo_name_does_not_remove_arm64_restriction(self) -> None:
-        text = '''class Sonoscli < Formula
-  desc "Control Sonos speakers from the command-line"
-  homepage "https://github.com/steipete/macos-universal-tools"
-  url "https://github.com/steipete/macos-universal-tools/releases/download/v0.3.1/sonoscli_0.3.1_darwin_arm64.tar.gz"
-  version "0.3.1"
-  sha256 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  license "MIT"
-
-  depends_on arch: :arm64
-
-  def install
-    bin.install Dir["**/sonos"].first => "sonos"
-  end
-end
-'''
-
-        updated = self.run_main_in_temp_tap(
-            text,
-            "--formula",
-            "sonoscli",
-            "--tag",
-            "v0.3.2",
-            "--repository",
-            "steipete/macos-universal-tools",
-            "--macos-artifact",
-            "sonoscli_0.3.2_darwin_arm64.tar.gz",
-        )
-
-        self.assertIn("sonoscli_0.3.2_darwin_arm64.tar.gz", updated)
-        self.assertIn("depends_on arch: :arm64", updated)
-
-    def test_universal_artifact_prefix_does_not_remove_arm64_restriction(self) -> None:
-        text = '''class Sonoscli < Formula
-  desc "Control Sonos speakers from the command-line"
-  homepage "https://github.com/steipete/sonoscli"
-  url "https://github.com/steipete/sonoscli/releases/download/v0.3.1/macos-universal-tools_0.3.1_darwin_arm64.tar.gz"
-  version "0.3.1"
-  sha256 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  license "MIT"
-
-  depends_on arch: :arm64
-
-  def install
-    bin.install Dir["**/sonos"].first => "sonos"
-  end
-end
-'''
-
-        updated = self.run_main_in_temp_tap(
-            text,
-            "--formula",
-            "sonoscli",
-            "--tag",
-            "v0.3.2",
-            "--repository",
-            "steipete/sonoscli",
-            "--macos-artifact",
-            "macos-universal-tools_0.3.2_darwin_arm64.tar.gz",
-        )
-
-        self.assertIn("macos-universal-tools_0.3.2_darwin_arm64.tar.gz", updated)
-        self.assertIn("depends_on arch: :arm64", updated)
-
-    def test_existing_macos_dependency_is_not_duplicated(self) -> None:
-        text = '''class Sonoscli < Formula
-  desc "Control Sonos speakers from the command-line"
-  homepage "https://github.com/steipete/sonoscli"
-  url "https://github.com/steipete/sonoscli/releases/download/v0.3.1/sonoscli_0.3.1_darwin_arm64.tar.gz"
-  version "0.3.1"
-  sha256 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  license "MIT"
-
-  depends_on :macos
-  depends_on arch: :arm64
-
-  def install
-    bin.install Dir["**/sonos"].first => "sonos"
-  end
-end
-'''
-
-        updated = self.run_main_in_temp_tap(
-            text,
-            "--formula",
-            "sonoscli",
-            "--tag",
-            "v0.3.2",
-            "--repository",
-            "steipete/sonoscli",
-            "--macos-artifact",
-            "sonoscli_0.3.2_macos-universal.tar.gz",
-        )
-
-        self.assertEqual(updated.count("depends_on :macos"), 1)
-        self.assertNotIn("depends_on arch: :arm64", updated)
-
-    def test_existing_versioned_macos_dependency_is_not_duplicated(self) -> None:
-        text = '''class Sonoscli < Formula
-  desc "Control Sonos speakers from the command-line"
-  homepage "https://github.com/steipete/sonoscli"
-  url "https://github.com/steipete/sonoscli/releases/download/v0.3.1/sonoscli_0.3.1_darwin_arm64.tar.gz"
-  version "0.3.1"
-  sha256 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  license "MIT"
-
-  depends_on macos: :sonoma
-  depends_on arch: :arm64
-
-  def install
-    bin.install Dir["**/sonos"].first => "sonos"
-  end
-end
-'''
-
-        updated = self.run_main_in_temp_tap(
-            text,
-            "--formula",
-            "sonoscli",
-            "--tag",
-            "v0.3.2",
-            "--repository",
-            "steipete/sonoscli",
-            "--macos-artifact",
-            "sonoscli_0.3.2_macos-universal.tar.gz",
-        )
-
-        self.assertIn("depends_on macos: :sonoma", updated)
-        self.assertNotIn("depends_on :macos", updated)
-        self.assertNotIn("depends_on arch: :arm64", updated)
+        for requirement in ("depends_on :macos", "depends_on macos: :sonoma"):
+            with self.subTest(requirement=requirement):
+                updated = self.update_macos(
+                    artifact, dependencies=f"  {requirement}\n  depends_on arch: :arm64",
+                )
+                self.assertEqual(updated.count(requirement), 1)
+                self.assertNotIn("depends_on arch: :arm64", updated)
+                if requirement.endswith(":sonoma"):
+                    self.assertNotIn("depends_on :macos", updated)
 
     def test_nested_macos_dependency_does_not_count_as_top_level(self) -> None:
-        text = '''class Sonoscli < Formula
-  desc "Control Sonos speakers from the command-line"
-  homepage "https://github.com/steipete/sonoscli"
-  url "https://github.com/steipete/sonoscli/releases/download/v0.3.1/sonoscli_0.3.1_darwin_arm64.tar.gz"
-  version "0.3.1"
-  sha256 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  license "MIT"
-
-  depends_on arch: :arm64
-
-  on_arm do
-    depends_on macos: :sonoma
-  end
-
-  def install
-    bin.install Dir["**/sonos"].first => "sonos"
-  end
-end
-'''
-
-        updated = self.run_main_in_temp_tap(
-            text,
-            "--formula",
-            "sonoscli",
-            "--tag",
-            "v0.3.2",
-            "--repository",
-            "steipete/sonoscli",
-            "--macos-artifact",
+        nested = "  on_arm do\n    depends_on macos: :sonoma\n  end"
+        updated = self.update_macos(
             "sonoscli_0.3.2_macos-universal.tar.gz",
+            dependencies=f"  depends_on arch: :arm64\n\n{nested}",
         )
-
         self.assertIn("  depends_on :macos", updated)
-        self.assertIn("    depends_on macos: :sonoma", updated)
+        self.assertIn(nested, updated)
         self.assertNotIn("depends_on arch: :arm64", updated)
-
-    def test_universal_target_alias_removes_arm64_restriction(self) -> None:
-        text = '''class Sonoscli < Formula
-  desc "Control Sonos speakers from the command-line"
-  homepage "https://github.com/steipete/sonoscli"
-  url "https://github.com/steipete/sonoscli/releases/download/v0.3.1/sonoscli_0.3.1_darwin_arm64.tar.gz"
-  version "0.3.1"
-  sha256 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  license "MIT"
-
-  depends_on arch: :arm64
-
-  def install
-    bin.install Dir["**/sonos"].first => "sonos"
-  end
-end
-'''
-
-        updated = self.run_main_in_temp_tap(
-            text,
-            "--formula",
-            "sonoscli",
-            "--tag",
-            "v0.3.2",
-            "--repository",
-            "steipete/sonoscli",
-            "--macos-artifact",
-            "sonoscli_0.3.2_fat.tar.gz",
-            "--target-aliases",
-            "darwin_universal=fat",
-        )
-
-        self.assertIn("sonoscli_0.3.2_fat.tar.gz", updated)
-        self.assertNotIn("depends_on arch: :arm64", updated)
-        self.assertIn("depends_on :macos", updated)
-
-    def test_universal_artifact_with_unlisted_archive_extension_removes_arm64_restriction(self) -> None:
-        text = '''class Sonoscli < Formula
-  desc "Control Sonos speakers from the command-line"
-  homepage "https://github.com/steipete/sonoscli"
-  url "https://github.com/steipete/sonoscli/releases/download/v0.3.1/sonoscli_0.3.1_darwin_arm64.tar.gz"
-  version "0.3.1"
-  sha256 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  license "MIT"
-
-  depends_on arch: :arm64
-
-  def install
-    bin.install Dir["**/sonos"].first => "sonos"
-  end
-end
-'''
-
-        updated = self.run_main_in_temp_tap(
-            text,
-            "--formula",
-            "sonoscli",
-            "--tag",
-            "v0.3.2",
-            "--repository",
-            "steipete/sonoscli",
-            "--macos-artifact",
-            "sonoscli_0.3.2_darwin_universal.tar.zst",
-        )
-
-        self.assertIn("sonoscli_0.3.2_darwin_universal.tar.zst", updated)
-        self.assertNotIn("depends_on arch: :arm64", updated)
-        self.assertIn("depends_on :macos", updated)
 
 
 if __name__ == "__main__":
