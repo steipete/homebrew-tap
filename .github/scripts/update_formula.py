@@ -20,6 +20,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 
 
 USER_AGENT = "steipete-homebrew-tap-updater"
@@ -111,21 +112,14 @@ def sha256(
     raise AssertionError("unreachable")
 
 
-def replace_once(text: str, pattern: str, replacement: str, description: str) -> str:
-    matches = re.findall(pattern, text, flags=re.MULTILINE | re.DOTALL)
-    if len(matches) != 1:
-        raise SystemExit(f"expected exactly one {description}, found {len(matches)}")
-    return re.sub(pattern, replacement, text, count=1, flags=re.MULTILINE | re.DOTALL)
-
-
-def replace_zero_or_one(text: str, pattern: str, replacement: str, description: str) -> str:
-    matches = re.findall(pattern, text, flags=re.MULTILINE | re.DOTALL)
-    if len(matches) > 1:
-        raise SystemExit(f"expected at most one {description}, found {len(matches)}")
-    if not matches:
+def replace_once(text: str, pattern: str, replacement: str, description: str, *, optional: bool = False) -> str:
+    updated, count = re.subn(pattern, replacement, text, flags=re.MULTILINE | re.DOTALL)
+    if not count and optional:
         print(f"no explicit {description}; leaving it unchanged")
-        return text
-    return re.sub(pattern, replacement, text, count=1, flags=re.MULTILINE | re.DOTALL)
+    elif count != 1:
+        expected = "at most" if optional else "exactly"
+        raise SystemExit(f"expected {expected} one {description}, found {count}")
+    return updated
 
 
 def format_template(value: str, formula: str, version: str, tag: str, target: str | None = None) -> str:
@@ -211,8 +205,9 @@ def uses_stanza_url_mode(text: str, version: str) -> bool:
 
 
 def stanza_match(text: str, stanza: str) -> re.Match[str] | None:
+    # Match the block's own end, not an inner CPU guard or a later formula directive.
     return re.search(
-        rf'(?P<header>^\s*{stanza}\s+do\s*$\n)(?P<body>.*?)(?=^\s*(?:on_macos\s+do|on_linux\s+do|resource\s+|head |def |test do))',
+        rf"^(?P<indent>[ \t]*){stanza}[ \t]+do[ \t]*\n(?P<body>.*?)^(?P=indent)end[ \t]*(?:#[^\n]*)?(?:\n|$)",
         text,
         flags=re.MULTILINE | re.DOTALL,
     )
@@ -428,31 +423,10 @@ end
 '''
 
 
-def target_url(
-    repository: str,
-    tag: str,
-    formula: str,
-    version: str,
-    template: str,
-    target_aliases: dict[str, str],
-    target: str,
-) -> str:
-    artifact = format_template(template, formula, version, tag, target_aliases.get(target, target))
-    return release_url(repository, tag, artifact)
-
-
-def target_stanza(
-    stanza: str,
-    repository: str,
-    tag: str,
-    formula: str,
-    version: str,
-    template: str,
-    target_aliases: dict[str, str],
-) -> str:
+def target_stanza(stanza: str, target_url: Callable[[str], str]) -> str:
     platform = "darwin" if stanza == "on_macos" else "linux"
-    arm_url = target_url(repository, tag, formula, version, template, target_aliases, f"{platform}_arm64")
-    intel_url = target_url(repository, tag, formula, version, template, target_aliases, f"{platform}_amd64")
+    arm_url = target_url(f"{platform}_arm64")
+    intel_url = target_url(f"{platform}_amd64")
     width = " && Hardware::CPU.is_64_bit?" if stanza == "on_linux" else ""
 
     return f'''  {stanza} do
@@ -469,57 +443,29 @@ def target_stanza(
 '''
 
 
-def convert_stanza_url_mode_to_targets(
-    text: str,
-    repository: str,
-    tag: str,
-    formula: str,
-    version: str,
-    template: str,
-    target_aliases: dict[str, str],
-) -> str:
+def insert_target_stanzas(text: str, target_url: Callable[[str], str], *, replace_in_place: bool) -> str:
+    stanzas = ""
     for stanza in ("on_macos", "on_linux"):
-        replacement = target_stanza(stanza, repository, tag, formula, version, template, target_aliases)
+        replacement = target_stanza(stanza, target_url)
         match = stanza_match(text, stanza)
-        if not match:
-            raise SystemExit(f"expected {stanza} stanza for target conversion")
-        text = text[: match.start()] + replacement + text[match.end() :]
-    return text
+        if replace_in_place:
+            if not match:
+                raise SystemExit(f"expected {stanza} stanza for target conversion")
+            text = text[: match.start()] + replacement + text[match.end() :]
+        else:
+            if match:
+                text = text[: match.start()] + text[match.end() :]
+            stanzas += "\n" + replacement
 
-
-def remove_stanza(text: str, stanza: str) -> str:
-    match = stanza_match(text, stanza)
-    if not match:
+    if replace_in_place:
         return text
-    return text[: match.start()] + text[match.end() :]
 
-
-def remove_top_level_url_sha(text: str) -> str:
-    return re.sub(
+    text = re.sub(
         r'^\s*url\s+"[^"]+"\n\s*sha256\s+"[0-9a-f]+"\n',
         "",
         text,
         count=1,
         flags=re.MULTILINE,
-    )
-
-
-def insert_target_stanzas(
-    text: str,
-    repository: str,
-    tag: str,
-    formula: str,
-    version: str,
-    template: str,
-    target_aliases: dict[str, str],
-) -> str:
-    text = remove_stanza(text, "on_macos")
-    text = remove_stanza(text, "on_linux")
-    text = remove_top_level_url_sha(text)
-
-    stanzas = "".join(
-        "\n" + target_stanza(stanza, repository, tag, formula, version, template, target_aliases)
-        for stanza in ("on_macos", "on_linux")
     )
 
     match = re.search(r'^(\s*license\s+"[^"]+"\n)', text, flags=re.MULTILINE)
@@ -592,11 +538,12 @@ def remove_top_level_arm64_dependency_for_universal_macos(
 
 
 def update_version(text: str, version: str) -> str:
-    return replace_zero_or_one(
+    return replace_once(
         text,
         r'^(\s*version\s+")[^"]+(")',
         rf'\g<1>{version}\2',
         "version",
+        optional=True,
     )
 
 
@@ -615,17 +562,19 @@ def render_cask(cask: str, repository: str, tag: str, artifact: str) -> tuple[pa
 def update_repository_metadata(text: str, repository: str) -> str:
     homepage = f"https://github.com/{repository}"
     head = f"{homepage}.git"
-    text = replace_zero_or_one(
+    text = replace_once(
         text,
         r'^(?P<prefix>\s*homepage\s+")[^"]+(?P<suffix>")',
         rf'\g<prefix>{homepage}\g<suffix>',
         "homepage",
+        optional=True,
     )
-    return replace_zero_or_one(
+    return replace_once(
         text,
         r'^(?P<prefix>\s*head\s+")[^"]+(?P<suffix>"(?:,\s*branch:\s*"[^"]+")?)',
         rf'\g<prefix>{head}\g<suffix>',
         "head",
+        optional=True,
     )
 
 
@@ -750,6 +699,10 @@ def render_legacy_formula(
     linux_url = args.linux_url or f"https://github.com/{args.repository}/archive/refs/tags/{args.tag}.tar.gz"
     target_aliases = parse_target_aliases(args.target_aliases)
 
+    def target_url(target: str) -> str:
+        artifact = format_template(template, args.formula, version, args.tag, target_aliases.get(target, target))
+        return release_url(args.repository, args.tag, artifact)
+
     text = update_repository_metadata(text, args.repository)
     text = update_version(text, version)
     has_macos = has_stanza(text, "on_macos")
@@ -757,8 +710,7 @@ def render_legacy_formula(
     stanza_mode = uses_stanza_url_mode(text, version)
     pairs = [] if stanza_mode else target_pairs(text, target_aliases, version)
     if args.artifact_template and not pairs:
-        convert = convert_stanza_url_mode_to_targets if stanza_mode else insert_target_stanzas
-        text = convert(text, args.repository, args.tag, args.formula, version, template, target_aliases)
+        text = insert_target_stanzas(text, target_url, replace_in_place=stanza_mode)
         pairs = target_pairs(text, target_aliases, version)
     if has_macos != has_linux and not pairs:
         raise SystemExit("formulae with only one platform stanza need manual updates")
@@ -767,7 +719,7 @@ def render_legacy_formula(
         replacements: list[tuple[int, int, str]] = []
         seen_targets: set[str] = set()
         for match, target in pairs:
-            url = target_url(args.repository, args.tag, args.formula, version, template, target_aliases, target)
+            url = target_url(target)
             digest = sha256(url)
             replacements.append(updated_pair(match, url, digest, version))
             seen_targets.add(target)
@@ -778,14 +730,9 @@ def render_legacy_formula(
         for start, end, replacement in reversed(replacements):
             text = text[:start] + replacement + text[end:]
 
-        if args.linux_url:
+        if args.linux_url and has_linux and not any(target.startswith("linux_") for target in seen_targets):
             linux_sha = sha256(linux_url)
-            text = replace_zero_or_one(
-                text,
-                r'(?P<prefix>url "https://github\.com/[^"]+/archive/refs/tags/[^"]+"\n\s+sha256 ")[0-9a-f]+(?P<suffix>")',
-                rf'\g<prefix>{linux_sha}\g<suffix>',
-                "source archive sha256",
-            )
+            text = update_url_and_sha_in_stanza(text, "on_linux", linux_url, linux_sha, version)
             print(f"Linux source: {linux_sha}  {linux_url}")
     else:
         macos_sha = sha256(macos_url)

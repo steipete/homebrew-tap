@@ -111,12 +111,12 @@ class UpdateFormulaTest(unittest.TestCase):
         self.assertNotIn("auto_updates", updated)
         self.assertIn('binary "#{appdir}/CodexBar.app/Contents/Helpers/CodexBarCLI", target: "codexbar"', updated)
 
-    def run_main_in_temp_tap(self, formula_text: str, *args: str) -> str:
-        path = pathlib.Path("Formula/sonoscli.rb")
+    def run_main_in_temp_tap(self, formula_text: str, name: str, *args: str) -> str:
+        path = pathlib.Path("Formula") / f"{name}.rb"
         path.write_text(formula_text)
         with (
             mock.patch.object(update_formula, "sha256", return_value="c" * 64),
-            mock.patch.object(sys, "argv", ["update_formula.py", *args]),
+            mock.patch.object(sys, "argv", ["update_formula.py", "--formula", name, *args]),
         ):
             update_formula.main()
         return path.read_text()
@@ -206,7 +206,6 @@ end
 
         updated = self.run_main_in_temp_tap(
             formula,
-            "--formula",
             "sonoscli",
             "--tag",
             "v0.3.2",
@@ -241,6 +240,21 @@ end
             self.assertRaisesRegex(SystemExit, "SHA-256 mismatch"),
         ):
             update_formula.verify_explicit_assets("steipete/fixture", "v1.2.3", parsed)
+
+    def test_linux_source_url_tracks_its_checksum_with_macos_binaries(self) -> None:
+        formula = (ROOT / "Formula/sonoscli.rb").read_text()
+        start = formula.index("  on_linux do\n") + len("  on_linux do\n")
+        end = formula.index("\n  end", start)
+        archive = "https://github.com/steipete/sonoscli/archive/refs/tags/v0.1.tar.gz"
+        new_url = "https://example.test/sonoscli-source.tar.gz"
+        body = f'    url "{archive}"\n    sha256 "{"a" * 64}"\n'
+        formula = formula[:start] + body + formula[end:]
+        updated = self.run_main_in_temp_tap(
+            formula, "sonoscli", "--tag", "v99.0.0", "--repository", "steipete/sonoscli",
+            "--linux-url", new_url,
+        )
+        self.assertNotIn(archive, updated)
+        self.assertIn(f'url "{new_url}"\n    sha256 "{"c" * 64}"', updated)
 
     def test_updates_duplicate_source_url_checksums_in_stanza(self) -> None:
         text = '''class Camsnap < Formula
@@ -306,39 +320,6 @@ end
 
         self.assertIn("multiple architecture-specific checksums", str(raised.exception))
 
-    def test_duplicate_urls_in_platform_stanzas_use_stanza_mode(self) -> None:
-        text = '''class Wacli < Formula
-  on_macos do
-    on_arm do
-      url "https://github.com/openclaw/wacli/releases/download/v0.9.1/wacli-macos-universal.tar.gz"
-      sha256 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    end
-
-    on_intel do
-      url "https://github.com/openclaw/wacli/releases/download/v0.9.1/wacli-macos-universal.tar.gz"
-      sha256 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    end
-  end
-
-  on_linux do
-    on_arm do
-      url "https://github.com/openclaw/wacli/archive/refs/tags/v0.9.1.tar.gz"
-      sha256 "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-    end
-
-    on_intel do
-      url "https://github.com/openclaw/wacli/archive/refs/tags/v0.9.1.tar.gz"
-      sha256 "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-    end
-  end
-
-  def install
-  end
-end
-'''
-
-        self.assertTrue(update_formula.uses_stanza_url_mode(text, "0.9.2"))
-
     def test_converts_duplicate_platform_stanzas_to_target_urls(self) -> None:
         text = '''class Wacli < Formula
   version "0.9.2"
@@ -367,21 +348,21 @@ end
     end
   end
 
+  skip_clean "bin/wacli"
+
   def install
   end
 end
 '''
 
-        updated = update_formula.convert_stanza_url_mode_to_targets(
-            text,
-            "openclaw/wacli",
-            "v0.9.3",
-            "wacli",
-            "0.9.3",
-            "{formula}_{version}_{target}.tar.gz",
-            {},
+        self.assertTrue(update_formula.uses_stanza_url_mode(text, "0.9.3"))
+        updated = self.run_main_in_temp_tap(
+            text, "wacli", "--repository", "openclaw/wacli",
+            "--tag", "v0.9.3", "--artifact-template", "wacli_{version}_{target}.tar.gz",
         )
 
+        self.assertIn('  skip_clean "bin/wacli"', updated)
+        self.assertEqual(updated.count('sha256 "' + "c" * 64 + '"'), 4)
         self.assertIn("wacli_0.9.3_darwin_arm64.tar.gz", updated)
         self.assertIn("wacli_0.9.3_darwin_amd64.tar.gz", updated)
         self.assertIn("wacli_0.9.3_linux_arm64.tar.gz", updated)
@@ -410,13 +391,7 @@ end
 '''
 
         updated = update_formula.insert_target_stanzas(
-            text,
-            "steipete/sag",
-            "v0.3.1",
-            "sag",
-            "0.3.1",
-            "{formula}_{version}_{target}.tar.gz",
-            {},
+            text, lambda target: f"https://example.test/sag_0.3.1_{target}.tar.gz", replace_in_place=False,
         )
 
         self.assertIn("sag_0.3.1_darwin_arm64.tar.gz", updated)
@@ -470,7 +445,7 @@ end
 end
 '''
         return self.run_main_in_temp_tap(
-            text, "--formula", "sonoscli", "--tag", "v0.3.2", "--repository", repository,
+            text, "sonoscli", "--tag", "v0.3.2", "--repository", repository,
             "--macos-artifact", artifact, *(["--target-aliases", alias] if alias else []),
         )
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve following formula directives when converting platform blocks and keep Linux source URLs paired with their new checksums.
+
 - Leave formulae and casks unchanged if a release download, checksum check or rendering step fails.
 
 - Reject Linux installations of Poltergeist's macOS-only release binaries and verify that release updates preserve the platform requirement. Thanks @SebTardif!
