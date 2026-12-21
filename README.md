@@ -65,6 +65,8 @@ The `Update Formula` workflow accepts these inputs.
 
 When `assets` is present, the updater uses each filename and checksum verbatim, downloads every release asset, and refuses to commit unless the downloaded SHA-256 matches. Without it, the workflow preserves the legacy single-URL, template, alias, and filename-guessing paths for older callers. Formulae with unsupported custom platform layouts still need manual updates.
 
+When a formula combines macOS binaries with a Linux source archive, pass `linux_url` to update the Linux URL and checksum together. Converting platform blocks with `artifact_template` preserves following directives such as `skip_clean`.
+
 The updater verifies downloads and renders the formula and optional cask before writing either file. It retries missing release assets with exponential backoff. Concurrent formula updates rebase onto the latest `main` before retrying their push.
 
 ## Cask API Metadata
