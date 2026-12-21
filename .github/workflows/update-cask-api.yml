@@ -60,7 +60,8 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
-          if brew tap | grep -qx "steipete/tap"; then
+          taps="$(brew tap)"
+          if grep -Fxq "steipete/tap" <<< "$taps"; then
             tap_repo="$(brew --repo steipete/tap)"
             git -C "$tap_repo" fetch "$GITHUB_WORKSPACE" HEAD
             git -C "$tap_repo" checkout --detach FETCH_HEAD

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Leave formulae and casks unchanged if a release download, checksum check or rendering step fails.
+
 - Reject Linux installations of Poltergeist's macOS-only release binaries and verify that release updates preserve the platform requirement. Thanks @SebTardif!
 
 - Let Homebrew offer CodexBar upgrades when self-updating casks are skipped; CodexBar disables Sparkle in Homebrew installations. Thanks @Ninzero!

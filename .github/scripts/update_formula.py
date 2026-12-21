@@ -59,14 +59,14 @@ def parse_explicit_assets(value: str | None) -> dict[str, dict[str, str]] | None
     return assets
 
 
-def explicit_asset_url(repository: str, tag: str, name: str) -> str:
+def release_url(repository: str, tag: str, name: str) -> str:
     return f"https://github.com/{repository}/releases/download/{tag}/{name}"
 
 
 def verify_explicit_assets(repository: str, tag: str, assets: dict[str, dict[str, str]]) -> None:
     for target in RELEASE_TARGETS:
         item = assets[target]
-        url = explicit_asset_url(repository, tag, item["name"])
+        url = release_url(repository, tag, item["name"])
         observed = sha256(url)
         if observed != item["sha256"]:
             raise SystemExit(
@@ -183,7 +183,7 @@ def classify_target(url: str, aliases: dict[str, str], version: str) -> str | No
 def iter_url_sha_pairs(text: str) -> list[re.Match[str]]:
     return list(
         re.finditer(
-            r'(?P<prefix>url ")(?P<url>[^"]+)(?P<middle>"\n\s+sha256 ")(?P<sha>[0-9a-f]+)(?P<suffix>")',
+            r'url "(?P<url>[^"]+)(?P<middle>"\n\s+sha256 ")(?P<sha>[0-9a-f]+)"',
             text,
             flags=re.MULTILINE,
         )
@@ -191,27 +191,8 @@ def iter_url_sha_pairs(text: str) -> list[re.Match[str]]:
 
 
 def stanza_body(text: str, stanza: str) -> str | None:
-    match = re.search(
-        rf'^\s*{stanza}\s+do\s*$\n(?P<body>.*?)(?=^\s*(?:on_macos\s+do|on_linux\s+do|resource\s+|head |def |test do))',
-        text,
-        flags=re.MULTILINE | re.DOTALL,
-    )
-    if not match:
-        return None
-    return match.group("body")
-
-
-def require_single_sha_in_stanza(text: str, stanza: str) -> None:
-    body = stanza_body(text, stanza)
-    if body is None:
-        return
-
-    checksums = re.findall(r'^\s*sha256\s+"[^"]+"', body, flags=re.MULTILINE)
-    if len(checksums) != 1:
-        raise SystemExit(
-            f"expected exactly one sha256 in {stanza} stanza, found {len(checksums)}; "
-            "formulae with multiple architecture-specific checksums need manual updates"
-        )
+    match = stanza_match(text, stanza)
+    return match.group("body") if match else None
 
 
 def stanza_url_shape_count(text: str, stanza: str, version: str) -> int:
@@ -257,6 +238,13 @@ def replace_url_preserving_interpolation(
     return text[: match.start("url")] + url + text[match.end("url") :]
 
 
+def updated_pair(pair: re.Match[str], url: str, digest: str, version: str) -> tuple[int, int, str]:
+    existing = pair.group("url")
+    if "#{version}" in existing and existing.replace("#{version}", version) == url:
+        url = existing
+    return pair.start("url"), pair.end("sha"), url + pair.group("middle") + digest
+
+
 def update_url_and_sha_in_stanza(text: str, stanza: str, url: str, digest: str, version: str) -> str:
     match = stanza_match(text, stanza)
     if not match:
@@ -274,21 +262,8 @@ def update_url_and_sha_in_stanza(text: str, stanza: str, url: str, digest: str, 
             "formulae with multiple architecture-specific checksums need manual updates"
         )
 
-    replacements: list[tuple[int, int, str]] = []
-    for pair in pairs:
-        existing_url = pair.group("url")
-        replacement_url = url
-        if "#{version}" in existing_url and existing_url.replace("#{version}", version) == url:
-            replacement_url = existing_url
-        replacements.append(
-            (
-                pair.start(),
-                pair.end(),
-                f'{pair.group("prefix")}{replacement_url}{pair.group("middle")}{digest}{pair.group("suffix")}',
-            )
-        )
-
-    for start, end, replacement in reversed(replacements):
+    for pair in reversed(pairs):
+        start, end, replacement = updated_pair(pair, url, digest, version)
         body = body[:start] + replacement + body[end:]
 
     return text[: match.start("body")] + body + text[match.end("body") :]
@@ -364,7 +339,7 @@ def update_explicit_stanza(
         item = assets[target]
         newline = "\n" if lines[index].endswith("\n") else ""
         indentation = url_match.group(1)
-        lines[index] = f'{indentation}url "{explicit_asset_url(repository, tag, item["name"])}"{newline}'
+        lines[index] = f'{indentation}url "{release_url(repository, tag, item["name"])}"{newline}'
         lines[index + 1] = f'{indentation}sha256 "{item["sha256"]}"{newline}'
         seen_targets.add(target)
         index += 2
@@ -393,7 +368,7 @@ def render_explicit_target_formula(
         for match in iter_url_sha_pairs(stanza_body(text, stanza) or "")
     )
     expected_pairs = sorted(
-        (explicit_asset_url(repository, tag, assets[target]["name"]), assets[target]["sha256"])
+        (release_url(repository, tag, assets[target]["name"]), assets[target]["sha256"])
         for target in RELEASE_TARGETS
     )
     if actual_pairs != expected_pairs:
@@ -462,20 +437,12 @@ def target_url(
     target_aliases: dict[str, str],
     target: str,
 ) -> str:
-    artifact_target = target_aliases.get(target, target)
-    artifact = template.format(
-        formula=formula,
-        version=version,
-        tag=tag,
-        target=artifact_target,
-    )
-    return f"https://github.com/{repository}/releases/download/{tag}/{artifact}"
+    artifact = format_template(template, formula, version, tag, target_aliases.get(target, target))
+    return release_url(repository, tag, artifact)
 
 
 def target_stanza(
     stanza: str,
-    first_target: str,
-    second_target: str,
     repository: str,
     tag: str,
     formula: str,
@@ -483,22 +450,19 @@ def target_stanza(
     template: str,
     target_aliases: dict[str, str],
 ) -> str:
-    first_url = target_url(repository, tag, formula, version, template, target_aliases, first_target)
-    second_url = target_url(repository, tag, formula, version, template, target_aliases, second_target)
-    first_predicate = "Hardware::CPU.arm?" if first_target.endswith("arm64") else "Hardware::CPU.intel?"
-    second_predicate = "Hardware::CPU.intel?" if second_target.endswith("amd64") else "Hardware::CPU.arm?"
-    if stanza == "on_linux":
-        first_predicate = f"{first_predicate} && Hardware::CPU.is_64_bit?"
-        second_predicate = f"{second_predicate} && Hardware::CPU.is_64_bit?"
+    platform = "darwin" if stanza == "on_macos" else "linux"
+    arm_url = target_url(repository, tag, formula, version, template, target_aliases, f"{platform}_arm64")
+    intel_url = target_url(repository, tag, formula, version, template, target_aliases, f"{platform}_amd64")
+    width = " && Hardware::CPU.is_64_bit?" if stanza == "on_linux" else ""
 
     return f'''  {stanza} do
-    if {first_predicate}
-      url "{first_url}"
+    if Hardware::CPU.arm?{width}
+      url "{arm_url}"
       sha256 "0000000000000000000000000000000000000000000000000000000000000000"
     end
 
-    if {second_predicate}
-      url "{second_url}"
+    if Hardware::CPU.intel?{width}
+      url "{intel_url}"
       sha256 "0000000000000000000000000000000000000000000000000000000000000000"
     end
   end
@@ -514,32 +478,8 @@ def convert_stanza_url_mode_to_targets(
     template: str,
     target_aliases: dict[str, str],
 ) -> str:
-    replacements = {
-        "on_macos": target_stanza(
-            "on_macos",
-            "darwin_arm64",
-            "darwin_amd64",
-            repository,
-            tag,
-            formula,
-            version,
-            template,
-            target_aliases,
-        ),
-        "on_linux": target_stanza(
-            "on_linux",
-            "linux_arm64",
-            "linux_amd64",
-            repository,
-            tag,
-            formula,
-            version,
-            template,
-            target_aliases,
-        ),
-    }
-
-    for stanza, replacement in replacements.items():
+    for stanza in ("on_macos", "on_linux"):
+        replacement = target_stanza(stanza, repository, tag, formula, version, template, target_aliases)
         match = stanza_match(text, stanza)
         if not match:
             raise SystemExit(f"expected {stanza} stanza for target conversion")
@@ -577,31 +517,9 @@ def insert_target_stanzas(
     text = remove_stanza(text, "on_linux")
     text = remove_top_level_url_sha(text)
 
-    stanzas = (
-        "\n"
-        + target_stanza(
-            "on_macos",
-            "darwin_arm64",
-            "darwin_amd64",
-            repository,
-            tag,
-            formula,
-            version,
-            template,
-            target_aliases,
-        )
-        + "\n"
-        + target_stanza(
-            "on_linux",
-            "linux_arm64",
-            "linux_amd64",
-            repository,
-            tag,
-            formula,
-            version,
-            template,
-            target_aliases,
-        )
+    stanzas = "".join(
+        "\n" + target_stanza(stanza, repository, tag, formula, version, template, target_aliases)
+        for stanza in ("on_macos", "on_linux")
     )
 
     match = re.search(r'^(\s*license\s+"[^"]+"\n)', text, flags=re.MULTILINE)
@@ -682,20 +600,16 @@ def update_version(text: str, version: str) -> str:
     )
 
 
-def update_cask(cask: str, repository: str, tag: str, artifact: str) -> None:
-    version = tag[1:] if tag.startswith("v") else tag
-    url = f"https://github.com/{repository}/releases/download/{tag}/{artifact}"
-    digest = sha256(url)
+def render_cask(cask: str, repository: str, tag: str, artifact: str) -> tuple[pathlib.Path, str, str, str]:
     path = pathlib.Path("Casks") / f"{cask}.rb"
     if not path.exists():
         raise SystemExit(f"{path} does not exist; cask creation needs a manual template")
 
-    text = path.read_text()
-    text = update_version(text, version)
-    text = update_top_level_url_and_sha(text, url, digest, version)
-    path.write_text(text)
-    print(f"cask: {digest}  {url}")
-    print(f"updated {path} to {version}")
+    version = tag.removeprefix("v")
+    url = release_url(repository, tag, artifact)
+    digest = sha256(url)
+    text = update_version(path.read_text(), version)
+    return path, update_top_level_url_and_sha(text, url, digest, version), digest, url
 
 
 def update_repository_metadata(text: str, repository: str) -> str:
@@ -765,7 +679,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    version = args.tag[1:] if args.tag.startswith("v") else args.tag
+    version = args.tag.removeprefix("v")
     explicit_assets = parse_explicit_assets(args.assets_json)
     if explicit_assets is not None:
         incompatible = [
@@ -784,108 +698,83 @@ def main() -> int:
     if args.cask and not args.cask_artifact:
         raise SystemExit("--cask-artifact is required when --cask is set")
 
+    path = pathlib.Path("Formula") / f"{args.formula}.rb"
+    template = args.artifact_template or "{formula}_{version}_{target}.tar.gz"
+    if path.exists():
+        text = path.read_text()
+    else:
+        description = args.description or f"{args.formula} command-line tool"
+        text = seed_formula(args.formula, args.repository, version, description, template)
+        print(f"created {path}")
+
+    if explicit_assets is not None:
+        verify_explicit_assets(args.repository, args.tag, explicit_assets)
+        text = render_explicit_target_formula(text, args.repository, args.tag, version, explicit_assets)
+    else:
+        text = render_legacy_formula(text, path, args, version, template)
+
+    cask = None
+    if args.cask:
+        artifact = format_template(args.cask_artifact, args.formula, version, args.tag)
+        cask = render_cask(args.cask, args.repository, args.tag, artifact)
+
+    path.write_text(text)
+    source = " from exact verified release assets" if explicit_assets is not None else ""
+    print(f"updated {path} to {version}{source}")
+    if cask:
+        cask_path, cask_text, digest, url = cask
+        cask_path.write_text(cask_text)
+        print(f"cask: {digest}  {url}")
+        print(f"updated {cask_path} to {version}")
+    return 0
+
+
+def target_pairs(text: str, aliases: dict[str, str], version: str) -> list[tuple[re.Match[str], str]]:
+    pairs = [
+        (match, target)
+        for match in iter_url_sha_pairs(text)
+        if (target := classify_target(match.group("url"), aliases, version))
+    ]
+    return pairs if len(pairs) > 1 else []
+
+
+def render_legacy_formula(
+    text: str, path: pathlib.Path, args: argparse.Namespace, version: str, template: str
+) -> str:
     macos_artifact = args.macos_artifact or f"{args.formula}-macos-universal.tar.gz"
     macos_url = (
         format_template(args.artifact_url, args.formula, version, args.tag)
         if args.artifact_url
-        else f"https://github.com/{args.repository}/releases/download/{args.tag}/{macos_artifact}"
+        else release_url(args.repository, args.tag, macos_artifact)
     )
     linux_url = args.linux_url or f"https://github.com/{args.repository}/archive/refs/tags/{args.tag}.tar.gz"
     target_aliases = parse_target_aliases(args.target_aliases)
 
-    path = pathlib.Path("Formula") / f"{args.formula}.rb"
-    if not path.exists():
-        template = args.artifact_template or "{formula}_{version}_{target}.tar.gz"
-        description = args.description or f"{args.formula} command-line tool"
-        path.write_text(seed_formula(args.formula, args.repository, version, description, template))
-        print(f"created {path}")
-
-    text = path.read_text()
-    if explicit_assets is not None:
-        verify_explicit_assets(args.repository, args.tag, explicit_assets)
-        text = render_explicit_target_formula(text, args.repository, args.tag, version, explicit_assets)
-        path.write_text(text)
-        print(f"updated {path} to {version} from exact verified release assets")
-        if args.cask:
-            cask_artifact = format_template(args.cask_artifact, args.formula, version, args.tag)
-            update_cask(args.cask, args.repository, args.tag, cask_artifact)
-        return 0
-
     text = update_repository_metadata(text, args.repository)
+    text = update_version(text, version)
     has_macos = has_stanza(text, "on_macos")
     has_linux = has_stanza(text, "on_linux")
-    targets = ("darwin_amd64", "darwin_arm64", "linux_amd64", "linux_arm64")
-    url_sha_pairs = iter_url_sha_pairs(text)
-    classified_pairs = [(match, classify_target(match.group("url"), target_aliases, version)) for match in url_sha_pairs]
-    target_url_count = sum(1 for _, target in classified_pairs if target)
-    has_target_urls = target_url_count > 1 and not uses_stanza_url_mode(text, version)
-    if args.artifact_template and not has_target_urls and uses_stanza_url_mode(text, version):
-        text = convert_stanza_url_mode_to_targets(
-            text,
-            args.repository,
-            args.tag,
-            args.formula,
-            version,
-            args.artifact_template,
-            target_aliases,
-        )
-        url_sha_pairs = iter_url_sha_pairs(text)
-        classified_pairs = [(match, classify_target(match.group("url"), target_aliases, version)) for match in url_sha_pairs]
-        target_url_count = sum(1 for _, target in classified_pairs if target)
-        has_target_urls = target_url_count > 1
-    elif args.artifact_template and not has_target_urls:
-        text = insert_target_stanzas(
-            text,
-            args.repository,
-            args.tag,
-            args.formula,
-            version,
-            args.artifact_template,
-            target_aliases,
-        )
-        url_sha_pairs = iter_url_sha_pairs(text)
-        classified_pairs = [(match, classify_target(match.group("url"), target_aliases, version)) for match in url_sha_pairs]
-        target_url_count = sum(1 for _, target in classified_pairs if target)
-        has_target_urls = target_url_count > 1
-    if has_macos != has_linux and not has_target_urls:
+    stanza_mode = uses_stanza_url_mode(text, version)
+    pairs = [] if stanza_mode else target_pairs(text, target_aliases, version)
+    if args.artifact_template and not pairs:
+        convert = convert_stanza_url_mode_to_targets if stanza_mode else insert_target_stanzas
+        text = convert(text, args.repository, args.tag, args.formula, version, template, target_aliases)
+        pairs = target_pairs(text, target_aliases, version)
+    if has_macos != has_linux and not pairs:
         raise SystemExit("formulae with only one platform stanza need manual updates")
 
-    text = update_version(text, version)
-    url_sha_pairs = iter_url_sha_pairs(text)
-    classified_pairs = [(match, classify_target(match.group("url"), target_aliases, version)) for match in url_sha_pairs]
-    target_url_count = sum(1 for _, target in classified_pairs if target)
-    has_target_urls = target_url_count > 1 and not uses_stanza_url_mode(text, version)
-
-    if has_target_urls:
-        template = args.artifact_template or "{formula}_{version}_{target}.tar.gz"
+    if pairs:
         replacements: list[tuple[int, int, str]] = []
         seen_targets: set[str] = set()
-        for match, target in classified_pairs:
-            if not target:
-                continue
-            artifact_target = target_aliases.get(target, target)
-            artifact = template.format(
-                formula=args.formula,
-                version=version,
-                tag=args.tag,
-                target=artifact_target,
-            )
-            url = f"https://github.com/{args.repository}/releases/download/{args.tag}/{artifact}"
+        for match, target in pairs:
+            url = target_url(args.repository, args.tag, args.formula, version, template, target_aliases, target)
             digest = sha256(url)
-            existing_url = match.group("url")
-            replacement_url = url
-            if "#{version}" in existing_url and existing_url.replace("#{version}", version) == url:
-                replacement_url = existing_url
-            replacement = (
-                f'{match.group("prefix")}{replacement_url}'
-                f'{match.group("middle")}{digest}{match.group("suffix")}'
-            )
-            replacements.append((match.start(), match.end(), replacement))
+            replacements.append(updated_pair(match, url, digest, version))
             seen_targets.add(target)
             print(f"{target}: {digest}  {url}")
-        for target in sorted(set(targets).intersection(seen_targets ^ set(targets))):
-            if target_url_count >= 4:
-                raise SystemExit(f"failed to update {target} in {path}")
+        missing = set(RELEASE_TARGETS) - seen_targets
+        if len(pairs) >= len(RELEASE_TARGETS) and missing:
+            raise SystemExit(f"failed to update {min(missing)} in {path}")
         for start, end, replacement in reversed(replacements):
             text = text[:start] + replacement + text[end:]
 
@@ -912,13 +801,7 @@ def main() -> int:
         if linux_sha:
             print(f"Linux: {linux_sha}  {linux_url}")
 
-    path.write_text(text)
-
-    print(f"updated {path} to {version}")
-    if args.cask:
-        cask_artifact = format_template(args.cask_artifact, args.formula, version, args.tag)
-        update_cask(args.cask, args.repository, args.tag, cask_artifact)
-    return 0
+    return text
 
 
 if __name__ == "__main__":

@@ -67,8 +67,7 @@ def brew_metadata(tap: str, token: str) -> dict[str, Any]:
         raise SystemExit(f"brew returned {len(casks) if isinstance(casks, list) else 0} casks for {token}")
 
     metadata = casks[0]
-    for field, value in LOCAL_STATE_DEFAULTS.items():
-        metadata[field] = value
+    metadata.update(LOCAL_STATE_DEFAULTS)
     return metadata
 
 
@@ -98,12 +97,8 @@ def validate_metadata(
                 "sync the tapped checkout to this commit before generating"
             )
 
-    required_values = {
-        "version": metadata.get("version"),
-        "url": metadata.get("url"),
-        "sha256": metadata.get("sha256"),
-    }
-    for field, value in required_values.items():
+    for field in ("version", "url", "sha256"):
+        value = metadata.get(field)
         if not isinstance(value, str) or not value:
             raise SystemExit(f"{token}: brew metadata has no usable {field}")
     artifacts = metadata.get("artifacts")
