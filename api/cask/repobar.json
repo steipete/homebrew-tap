@@ -88,7 +88,7 @@
     "arm64_sequoia"
   ],
   "tap": "steipete/tap",
-  "tap_git_head": "f78689e1cb668ec547cd6dc5a80c6ac669098285",
+  "tap_git_head": "af4dd8701bdd2ae545df3df7a0cae73f502385a9",
   "token": "repobar",
   "url": "https://github.com/steipete/RepoBar/releases/download/v0.12.0/RepoBar-0.12.0.zip",
   "url_specs": {},

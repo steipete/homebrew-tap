@@ -97,7 +97,7 @@
     "arm64_sonoma"
   ],
   "tap": "steipete/tap",
-  "tap_git_head": "f78689e1cb668ec547cd6dc5a80c6ac669098285",
+  "tap_git_head": "af4dd8701bdd2ae545df3df7a0cae73f502385a9",
   "token": "codexbar",
   "url": "https://github.com/steipete/CodexBar/releases/download/v0.88.0/CodexBar-macos-universal-0.88.0.zip",
   "url_specs": {},
