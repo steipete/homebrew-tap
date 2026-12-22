@@ -27,9 +27,7 @@ brew install --cask steipete/tap/<name>
 - `birdclaw` — Local Twitter memory for archives, DMs, likes, bookmarks, and moderation
 - `camsnap` — One command to grab frames, clips, or motion alerts from RTSP/ONVIF cams
 - `canvas` — Visual workspace for agents
-- `clawdex` — Local contact index backed by Markdown and Git
 - `codexbar` — CodexBar CLI for macOS and Linux
-- `crabbox` — Remote software testing and execution
 - `eightctl` — Control Eight Sleep Pods from the terminal
 - `gifgrep` — Search for GIFs from the command line
 - `imsg` — Send and read iMessage / SMS from the terminal
@@ -37,7 +35,6 @@ brew install --cask steipete/tap/<name>
 - `nameplate` — Click-through identity overlays for Linux remote-desktop fleets
 - `oracle` — Bundle prompts + files for second-model review
 - `ordercli` — Multi-provider order CLI (Foodora, Deliveroo)
-- `peekaboo` — macOS screenshots and image analysis
 - `poltergeist` — Universal file watcher with auto-rebuild for any language or build system
 - `remindctl` — Manage Apple Reminders
 - `sag` — Command-line ElevenLabs TTS with mac-style flags

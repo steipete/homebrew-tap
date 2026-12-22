@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Move `clawdex`, `crabbox` and `peekaboo` to `openclaw/tap`. Installations from this tap were stuck on old versions (0.1.0, 0.41.5 and 4.5.0) and now follow the current releases.
+
 - Install the published Poltergeist executables without a deprecated post-install hook and use Homebrew’s Watchman path helper.
 
 - Reject blank updater and cask metadata options, incomplete target aliases and cask artifacts without a cask before fetching or writing recipes.

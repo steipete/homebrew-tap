@@ -1,8 +1,11 @@
 {
+  "clawdex": "openclaw/tap",
+  "crabbox": "openclaw/tap",
   "discrawl": "openclaw/tap",
   "gogcli": "openclaw/tap",
   "goplaces": "openclaw/tap",
   "octopool": "openclaw/tap",
+  "peekaboo": "openclaw/tap",
   "summarize": "homebrew/core",
   "telecrawl": "openclaw/tap",
   "wacli": "openclaw/tap",
