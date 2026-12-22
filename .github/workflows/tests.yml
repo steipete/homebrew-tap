@@ -21,8 +21,8 @@ jobs:
       - name: Test release and metadata tooling
         run: python3 -B -m unittest discover -s tests -v
 
-      - name: Check cask style
-        run: brew style Casks/*.rb
+      - name: Check formula and cask style
+        run: brew style Formula/*.rb Casks/*.rb
 
       - name: Load casks with Homebrew and generate API metadata
         run: |

@@ -85,6 +85,8 @@ class UpdateFormulaTest(unittest.TestCase):
         )
         self.assertIn('depends_on :macos', updated)
         self.assertIn('depends_on "watchman"', updated)
+        self.assertNotIn("def post_install", updated)
+        self.assertIn('formula_opt_bin("watchman")', updated)
         self.assertIn('sha256 "' + "c" * 64 + '"', updated)
 
     def test_codexbar_release_update_preserves_homebrew_upgrade_policy(self) -> None:
@@ -120,6 +122,27 @@ class UpdateFormulaTest(unittest.TestCase):
         ):
             update_formula.main()
         return path.read_text()
+
+    def test_stalled_download_stops_before_creating_formula(self) -> None:
+        with (
+            mock.patch.object(update_formula.urllib.request, "urlopen", side_effect=TimeoutError) as download,
+            mock.patch.object(sys, "argv", [
+                "update_formula.py", "--formula", "demo", "--repository", "example/demo", "--tag", "v1.0.0",
+            ]),
+            self.assertRaisesRegex(SystemExit, "download timed out"),
+        ):
+            update_formula.main()
+        self.assertEqual(download.call_args.kwargs["timeout"], 30)
+        self.assertFalse(pathlib.Path("Formula/demo.rb").exists())
+
+    def test_connection_errors_have_a_download_diagnostic(self) -> None:
+        for reason, message in [(TimeoutError(), "download timed out"), ("offline", "download failed: offline")]:
+            with (
+                self.subTest(message=message),
+                mock.patch.object(update_formula.urllib.request, "urlopen", side_effect=urllib.error.URLError(reason)),
+                self.assertRaisesRegex(SystemExit, message),
+            ):
+                update_formula.sha256("https://example.test/demo.tar.gz")
 
     def test_sha256_retries_missing_release_asset_with_backoff(self) -> None:
         response = mock.MagicMock()

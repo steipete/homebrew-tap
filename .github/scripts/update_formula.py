@@ -3,13 +3,14 @@
 
 The script keeps formula-specific editing in this tap. It supports the simple
 single `url`/`sha256` formula shape as well as formulae with separate
-`on_macos` and `on_linux` stanzas such as `Formula/wacli.rb`. It can also
+`on_macos` and `on_linux` stanzas such as `Formula/tmuxwatch.rb`. It can also
 update a matching cask when a release publishes both CLI and app assets.
 """
 
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
 import os
@@ -24,6 +25,7 @@ from collections.abc import Callable
 
 
 USER_AGENT = "steipete-homebrew-tap-updater"
+DOWNLOAD_TIMEOUT_SECONDS = 30
 RELEASE_ASSET_ATTEMPTS = 6
 RELEASE_ASSET_INITIAL_BACKOFF = 10.0
 RELEASE_TARGETS = ("darwin_amd64", "darwin_arm64", "linux_amd64", "linux_arm64")
@@ -91,7 +93,7 @@ def sha256(
     for attempt in range(1, attempts + 1):
         try:
             digest = hashlib.sha256()
-            with urllib.request.urlopen(request) as response:
+            with urllib.request.urlopen(request, timeout=DOWNLOAD_TIMEOUT_SECONDS) as response:
                 while chunk := response.read(1024 * 1024):
                     digest.update(chunk)
             return digest.hexdigest()
@@ -108,6 +110,11 @@ def sha256(
                 file=sys.stderr,
             )
             time.sleep(delay)
+        except (TimeoutError, urllib.error.URLError) as error:
+            reason = getattr(error, "reason", error)
+            if isinstance(reason, TimeoutError):
+                raise SystemExit(f"download timed out after {DOWNLOAD_TIMEOUT_SECONDS}s of inactivity") from error
+            raise SystemExit(f"download failed: {reason}") from error
 
     raise AssertionError("unreachable")
 
@@ -139,11 +146,11 @@ def parse_target_aliases(value: str | None) -> dict[str, str]:
 
     aliases: dict[str, str] = {}
     for item in value.split(","):
-        if not item:
-            continue
         if "=" not in item:
             raise SystemExit(f"invalid target alias {item!r}; expected canonical=artifact-target")
         canonical, artifact_target = item.split("=", 1)
+        if not canonical.strip() or not artifact_target.strip():
+            raise SystemExit(f"invalid target alias {item!r}; expected canonical=artifact-target")
         aliases[canonical.strip()] = artifact_target.strip()
     return aliases
 
@@ -578,25 +585,32 @@ def update_repository_metadata(text: str, repository: str) -> str:
     )
 
 
+def nonblank(value: str) -> str:
+    if not value.strip():
+        raise argparse.ArgumentTypeError("expected a nonblank value")
+    return value
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--formula", required=True, help="Formula name, e.g. wacli")
-    parser.add_argument("--tag", required=True, help="Release tag, e.g. v0.7.0")
-    parser.add_argument("--repository", required=True, help="Source repository, e.g. steipete/wacli")
-    parser.add_argument("--assets-json", help="Exact four-platform asset name/SHA-256 JSON")
-    parser.add_argument(
+    add_input = functools.partial(parser.add_argument, type=nonblank)
+    add_input("--formula", required=True, help="Formula name, e.g. tmuxwatch")
+    add_input("--tag", required=True, help="Release tag, e.g. v0.7.0")
+    add_input("--repository", required=True, help="Source repository, e.g. steipete/tmuxwatch")
+    add_input("--assets-json", help="Exact four-platform asset name/SHA-256 JSON")
+    add_input(
         "--description",
         help="Formula description used when creating a missing formula",
     )
-    parser.add_argument(
+    add_input(
         "--macos-artifact",
         help="macOS release artifact name. Defaults to <formula>-macos-universal.tar.gz",
     )
-    parser.add_argument(
+    add_input(
         "--linux-url",
         help="Linux source/archive URL. Defaults to the GitHub tag archive",
     )
-    parser.add_argument(
+    add_input(
         "--artifact-template",
         help=(
             "Release asset template for multi-architecture formulae. "
@@ -604,22 +618,22 @@ def main() -> int:
             "defaults to {formula}_{version}_{target}.tar.gz when the formula has per-target URLs."
         ),
     )
-    parser.add_argument(
+    add_input(
         "--artifact-url",
         help=(
             "Direct top-level artifact/source URL. Supports {formula}, {version}, and {tag}. "
             "Useful for npm tarballs and source archives."
         ),
     )
-    parser.add_argument(
+    add_input(
         "--target-aliases",
         help=(
             "Comma-separated canonical=artifact-target aliases for custom asset names, "
             "for example darwin_arm64=macos-arm64,linux_amd64=linux-x86_64."
         ),
     )
-    parser.add_argument("--cask", help="Optional cask name to update alongside the formula")
-    parser.add_argument(
+    add_input("--cask", help="Optional cask name to update alongside the formula")
+    add_input(
         "--cask-artifact",
         help=(
             "Release asset name for --cask. Supports {formula}, {version}, and {tag}; "
@@ -644,6 +658,8 @@ def main() -> int:
         ]
         if incompatible:
             raise SystemExit("explicit-assets mode does not support legacy naming inputs: " + ", ".join(incompatible))
+    if args.cask_artifact and not args.cask:
+        parser.error("--cask is required when --cask-artifact is set")
     if args.cask and not args.cask_artifact:
         raise SystemExit("--cask-artifact is required when --cask is set")
 
