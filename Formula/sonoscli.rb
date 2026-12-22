@@ -1,26 +1,26 @@
 class Sonoscli < Formula
   desc "Control Sonos speakers from the command-line"
   homepage "https://github.com/steipete/sonoscli"
-  version "0.4.2"
+  version "0.4.3"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/steipete/sonoscli/releases/download/v0.4.2/sonoscli_0.4.2_darwin_arm64.tar.gz"
-      sha256 "a4469bd179e4ad563d5a0b43fc5feac6133f19f704844d3f86ea016b23589850"
+      url "https://github.com/steipete/sonoscli/releases/download/v0.4.3/sonoscli_0.4.3_darwin_arm64.tar.gz"
+      sha256 "74d25ad2ed83fd99e5b6ec2e2a3678b02d7a7d2e0626c9ab0a9e0f5d851801f6"
     else
-      url "https://github.com/steipete/sonoscli/releases/download/v0.4.2/sonoscli_0.4.2_darwin_amd64.tar.gz"
-      sha256 "bcf16f41fd1846c8d203a930b1600a6be45a16e92bb166524a946f0c17e46100"
+      url "https://github.com/steipete/sonoscli/releases/download/v0.4.3/sonoscli_0.4.3_darwin_amd64.tar.gz"
+      sha256 "d5eefa0539cdfe5a20435ef993b480c0dec2ac1b010e88c0216ca33184e3608b"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
-      url "https://github.com/steipete/sonoscli/releases/download/v0.4.2/sonoscli_0.4.2_linux_arm64.tar.gz"
-      sha256 "d37b8e6ea956e33d7a664dabde20a65ae30d632130cf7bc4c38205183db6a956"
+      url "https://github.com/steipete/sonoscli/releases/download/v0.4.3/sonoscli_0.4.3_linux_arm64.tar.gz"
+      sha256 "926bf4681ac6b309be50da565d6bebb78658a6fde4127945692ad3bddd9b190d"
     else
-      url "https://github.com/steipete/sonoscli/releases/download/v0.4.2/sonoscli_0.4.2_linux_amd64.tar.gz"
-      sha256 "7a4a97bb193a7881eee7e2f1ca0f36ba77fbec5c698a6ef47faffad305a7981f"
+      url "https://github.com/steipete/sonoscli/releases/download/v0.4.3/sonoscli_0.4.3_linux_amd64.tar.gz"
+      sha256 "1b1ce5c2b91d418b27d570b29b1983a26ccadef36cdf0d0181a0694bc3bd149c"
     end
   end
 
