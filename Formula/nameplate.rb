@@ -1,8 +1,8 @@
 class Nameplate < Formula
   desc "Brand Linux machines with click-through identity overlays"
   homepage "https://github.com/steipete/Nameplate"
-  url "https://github.com/steipete/Nameplate/archive/refs/tags/v0.5.4.tar.gz"
-  sha256 "abdc14b0e0b1e216a41d8153ef9121b3176efc9f9aaf9ede814243978d6e870e"
+  url "https://github.com/steipete/Nameplate/archive/refs/tags/v0.6.0.tar.gz"
+  sha256 "28e2220a42cd407d836c0a143d660cbe3ae62169bfc3cdbaeb3237cfc7c62af0"
   license "MIT"
 
   depends_on "pkgconf" => :build
