@@ -19,6 +19,19 @@ brew install steipete/tap/<name>
 brew install --cask steipete/tap/<name>
 ```
 
+## Moved Packages
+
+`clawdex`, `crabbox`, `discrawl`, `gogcli`, `goplaces`, `octopool`, `peekaboo`, `telecrawl`, `wacli` and `wacrawl` now live in `openclaw/tap`. Homebrew moves an existing installation by itself only if you already use and trust that tap. Otherwise, the old version stays installed. Move it once by hand, for example:
+
+```bash
+brew tap openclaw/tap
+brew trust openclaw/tap/peekaboo
+brew uninstall peekaboo
+brew install openclaw/tap/peekaboo
+```
+
+`summarize` moved to Homebrew itself: `brew uninstall summarize && brew install summarize`.
+
 ## Packages
 
 ### Formulae
@@ -80,7 +93,7 @@ python3 .github/scripts/generate_cask_api.py
 
 The generator defaults to `steipete/tap` when `--tap` is omitted. An explicit blank tap is an error.
 
-OpenClaw-owned formulae live in `openclaw/tap`; migrated names are listed in `tap_migrations.json`.
+OpenClaw-owned formulae live in `openclaw/tap`; migrated names are listed in `tap_migrations.json`. See [Moved Packages](#moved-packages) for what users need to do.
 
 ## Validation
 
