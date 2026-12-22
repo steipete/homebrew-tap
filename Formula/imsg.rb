@@ -1,8 +1,8 @@
 class Imsg < Formula
   desc "Send and read iMessage / SMS from the terminal"
   homepage "https://github.com/openclaw/imsg"
-  url "https://github.com/openclaw/imsg/releases/download/v0.22.1/imsg-macos.zip"
-  sha256 "26cb5fa37b93a60348309af8242fcdbd1e2be0755802c518d4bbd17a76a7cbf9"
+  url "https://github.com/openclaw/imsg/releases/download/v0.22.2/imsg-macos.zip"
+  sha256 "f1ebde3e97c249b61d3ba4ed778609cb2a48a00d1a928557cdd67e1343105203"
   license "MIT"
 
   # macOS Sonoma (14.0) or later required
