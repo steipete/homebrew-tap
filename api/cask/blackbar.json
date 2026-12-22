@@ -65,10 +65,10 @@
   "pinned_version": null,
   "rename": [],
   "ruby_source_checksum": {
-    "sha256": "5d564c49596d83fb73c63f13ae08138b886d410fd8c17e3e14761fa7b1cc61b7"
+    "sha256": "9e5979fcffd484749c8df14455f28679f9a0be60ea1f31a6ced65fa300690d4d"
   },
   "ruby_source_path": "Casks/blackbar.rb",
-  "sha256": "6611f7fb4cee752d6d72b29b4ebc9b3064a77a856bf4c8ff84e81bfdffb5055d",
+  "sha256": "0a449755ffee699690c7253e0dcc83146ab810a657a28b1682b9b5697f6414a6",
   "skip_livecheck": false,
   "supported_platforms": [
     "golden_gate",
@@ -81,10 +81,10 @@
     "arm64_sonoma"
   ],
   "tap": "steipete/tap",
-  "tap_git_head": "68bd3535fae78446c61e98360cf66435a1c83343",
+  "tap_git_head": "a10b045ebcabd493efa0da3cafdb9f11002fb2c2",
   "token": "blackbar",
-  "url": "https://github.com/steipete/BlackBar/releases/download/v0.4.0/BlackBar-0.4.0.zip",
+  "url": "https://github.com/steipete/BlackBar/releases/download/v0.4.1/BlackBar-0.4.1.zip",
   "url_specs": {},
   "variations": {},
-  "version": "0.4.0"
+  "version": "0.4.1"
 }
