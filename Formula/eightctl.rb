@@ -1,26 +1,26 @@
 class Eightctl < Formula
   desc "Control Eight Sleep Pods from the terminal"
   homepage "https://github.com/steipete/eightctl"
-  version "0.3.0"
+  version "0.3.1"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/steipete/eightctl/releases/download/v0.3.0/eightctl_0.3.0_darwin_arm64.tar.gz"
-      sha256 "7b40c7e227ca679f1edd3ec12fa575f0308f7fd666fcf68397eea9a56f4f417a"
+      url "https://github.com/steipete/eightctl/releases/download/v0.3.1/eightctl_0.3.1_darwin_arm64.tar.gz"
+      sha256 "243105d4477ef9734dfd6154c2a888995416020ff152e06c3030902a6cf1a0b7"
     else
-      url "https://github.com/steipete/eightctl/releases/download/v0.3.0/eightctl_0.3.0_darwin_amd64.tar.gz"
-      sha256 "edfa90efee73bb078f15e0461bcfc6534a6419ea3fef494c7240ed07fe08d026"
+      url "https://github.com/steipete/eightctl/releases/download/v0.3.1/eightctl_0.3.1_darwin_amd64.tar.gz"
+      sha256 "7ac39267e8220fe4251bf8c2b6c5f749e425b6d79407db618977a17076e863bf"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
-      url "https://github.com/steipete/eightctl/releases/download/v0.3.0/eightctl_0.3.0_linux_arm64.tar.gz"
-      sha256 "01c56da05c68a167acbf62d4a3b718f1c5b8697b4757332c9a14b690e1ac6ee9"
+      url "https://github.com/steipete/eightctl/releases/download/v0.3.1/eightctl_0.3.1_linux_arm64.tar.gz"
+      sha256 "f5e8782f6177b1f610469b649a355ecdb2af712b3951c66c22c587419100fae3"
     else
-      url "https://github.com/steipete/eightctl/releases/download/v0.3.0/eightctl_0.3.0_linux_amd64.tar.gz"
-      sha256 "bbbca053f3cf95d15946712e676b0873ca3193b99133d2b11167105bcb222388"
+      url "https://github.com/steipete/eightctl/releases/download/v0.3.1/eightctl_0.3.1_linux_amd64.tar.gz"
+      sha256 "f2a58367b8b3e7a9555fa0456d2edac05f756c8cfbcf68bd3f82a885419207ae"
     end
   end
 
