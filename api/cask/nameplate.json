@@ -85,7 +85,7 @@
     "arm64_sequoia"
   ],
   "tap": "steipete/tap",
-  "tap_git_head": "508c17f9ee9de3b1aac1d0051138cfee71081288",
+  "tap_git_head": "23dc00ffd19b4627b5204f99a4865a69320f113d",
   "token": "nameplate",
   "url": "https://github.com/steipete/Nameplate/releases/download/v0.6.0/Nameplate-0.6.0.zip",
   "url_specs": {},
