@@ -67,7 +67,9 @@ When `assets` is present, the updater uses each filename and checksum verbatim, 
 
 When a formula combines macOS binaries with a Linux source archive, pass `linux_url` to update the Linux URL and checksum together. Converting platform blocks with `artifact_template` preserves following directives such as `skip_clean`.
 
-The updater verifies downloads and renders the formula and optional cask before writing either file. It retries missing release assets with exponential backoff. Concurrent formula updates rebase onto the latest `main` before retrying their push.
+When calling `update_formula.py` directly, omit unused options. Empty and whitespace-only values are errors. Supply `--cask` and `--cask-artifact` together. Each target alias needs both a name and a value. The workflow omits unused optional inputs when invoking the script.
+
+The updater verifies downloads and renders the formula and optional cask before writing either file. Each download has a 30-second socket inactivity timeout. It retries missing release assets with exponential backoff. Concurrent formula updates rebase onto the latest `main` before retrying their push.
 
 ## Cask API Metadata
 
@@ -79,17 +81,19 @@ To regenerate locally, first make sure `steipete/tap` is tapped at the same comm
 python3 .github/scripts/generate_cask_api.py
 ```
 
+The generator defaults to `steipete/tap` when `--tap` is omitted. An explicit blank tap is an error.
+
 OpenClaw-owned formulae live in `openclaw/tap`; migrated names are listed in `tap_migrations.json`.
 
 ## Validation
 
 Both macOS workflows use the Apple Silicon `xcode-27` runner and explicitly trust the checked-out tap before loading casks. Changes to the cask API updater workflow are also validated on pull requests; those runs generate metadata without committing or pushing it.
 
-Run `python3 -B -m unittest discover -s tests -v` and `brew style Casks/*.rb` before submitting changes. The `Tap Tests` workflow also loads every cask with Homebrew and generates its API metadata on pull requests and pushes to `main`.
+Run `python3 -B -m unittest discover -s tests -v` and `brew style Formula/*.rb Casks/*.rb` before submitting changes. The `Tap Tests` workflow also loads every cask with Homebrew and generates its API metadata on pull requests and pushes to `main`.
 
 With this checkout tapped and trusted, run `brew ruby tests/test_codexbar_upgrade.rb` to check CodexBar upgrade detection. CodexBar disables Sparkle in Homebrew installations, so its cask must leave `auto_updates` unset and let Homebrew offer upgrades, including for users who skip self-updating casks. Release updates preserve this policy.
 
-Run `brew ruby tests/test_poltergeist_platform.rb` to check that Poltergeist's macOS-only universal release binaries reject Linux installations. The release updater preserves this platform requirement.
+Run `brew ruby tests/test_poltergeist_platform.rb` to check that Poltergeist's macOS-only universal release binaries reject Linux installations. The release archive supplies both executables with their execute bits set. The release updater preserves this platform requirement.
 
 Use a plain `url` stanza for casks; Homebrew handles URL verification by default and has deprecated the `verified:` parameter.
 

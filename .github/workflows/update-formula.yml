@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       formula:
-        description: "Formula name (e.g., wacli)"
+        description: "Formula name (e.g., tmuxwatch)"
         required: true
         type: string
       tag:
@@ -13,7 +13,7 @@ on:
         required: true
         type: string
       repository:
-        description: "Source repository (e.g., steipete/wacli)"
+        description: "Source repository (e.g., steipete/tmuxwatch)"
         required: true
         type: string
       assets:
@@ -89,12 +89,17 @@ jobs:
           CASK_ARTIFACT: ${{ inputs.cask_artifact }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python3 .github/scripts/update_formula.py \
-            --formula="$FORMULA" --tag="$TAG" --repository="$REPOSITORY" \
-            --assets-json="$ASSETS_JSON" --description="$DESCRIPTION" \
-            --macos-artifact="$MACOS_ARTIFACT" --linux-url="$LINUX_URL" \
-            --artifact-template="$ARTIFACT_TEMPLATE" --artifact-url="$ARTIFACT_URL" \
-            --target-aliases="$TARGET_ALIASES" --cask="$CASK" --cask-artifact="$CASK_ARTIFACT"
+          args=(--formula="$FORMULA" --tag="$TAG" --repository="$REPOSITORY")
+          [[ -z "$ASSETS_JSON" ]] || args+=(--assets-json="$ASSETS_JSON")
+          [[ -z "$DESCRIPTION" ]] || args+=(--description="$DESCRIPTION")
+          [[ -z "$MACOS_ARTIFACT" ]] || args+=(--macos-artifact="$MACOS_ARTIFACT")
+          [[ -z "$LINUX_URL" ]] || args+=(--linux-url="$LINUX_URL")
+          [[ -z "$ARTIFACT_TEMPLATE" ]] || args+=(--artifact-template="$ARTIFACT_TEMPLATE")
+          [[ -z "$ARTIFACT_URL" ]] || args+=(--artifact-url="$ARTIFACT_URL")
+          [[ -z "$TARGET_ALIASES" ]] || args+=(--target-aliases="$TARGET_ALIASES")
+          [[ -z "$CASK" ]] || args+=(--cask="$CASK")
+          [[ -z "$CASK_ARTIFACT" ]] || args+=(--cask-artifact="$CASK_ARTIFACT")
+          python3 .github/scripts/update_formula.py "${args[@]}"
 
       - name: Commit and push
         run: |

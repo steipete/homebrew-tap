@@ -13,12 +13,6 @@ class Poltergeist < Formula
     bin.install "polter"
   end
 
-  def post_install
-    # Ensure binaries are executable
-    chmod 0755, bin/"poltergeist"
-    chmod 0755, bin/"polter"
-  end
-
   def caveats
     <<~EOS
       Poltergeist has been installed with two commands:
@@ -45,6 +39,6 @@ class Poltergeist < Formula
     assert_match "Poltergeist", shell_output("#{bin}/polter --help")
 
     # Check the dependency without starting a daemon outside the test sandbox.
-    system Formula["watchman"].opt_bin/"watchman", "--version"
+    system formula_opt_bin("watchman")/"watchman", "--version"
   end
 end

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Install the published Poltergeist executables without a deprecated post-install hook and use Homebrew’s Watchman path helper.
+
+- Reject blank updater and cask metadata options, incomplete target aliases and cask artifacts without a cask before fetching or writing recipes.
+- Stop stalled release downloads after 30 seconds of socket inactivity and report connection failures without changing either recipe.
+
 - Preserve following formula directives when converting platform blocks and keep Linux source URLs paired with their new checksums.
 
 - Leave formulae and casks unchanged if a release download, checksum check or rendering step fails.

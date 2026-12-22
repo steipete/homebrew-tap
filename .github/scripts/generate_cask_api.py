@@ -160,9 +160,15 @@ def generate(
     return sorted(expected_paths)
 
 
+def tap_name(value: str) -> str:
+    if not value.strip():
+        raise argparse.ArgumentTypeError("expected a nonblank tap name")
+    return value
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tap", default="steipete/tap", help="fully qualified tap name")
+    parser.add_argument("--tap", type=tap_name, default="steipete/tap", help="fully qualified tap name")
     args = parser.parse_args()
     try:
         generate(tap=args.tap)
