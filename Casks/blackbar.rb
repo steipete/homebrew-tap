@@ -1,6 +1,6 @@
 cask "blackbar" do
-  version "0.4.0"
-  sha256 "6611f7fb4cee752d6d72b29b4ebc9b3064a77a856bf4c8ff84e81bfdffb5055d"
+  version "0.4.1"
+  sha256 "0a449755ffee699690c7253e0dcc83146ab810a657a28b1682b9b5697f6414a6"
 
   url "https://github.com/steipete/BlackBar/releases/download/v#{version}/BlackBar-#{version}.zip"
   name "BlackBar"
