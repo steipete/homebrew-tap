@@ -1,6 +1,6 @@
 cask "nameplate" do
-  version "0.5.4"
-  sha256 "03df4de0e76066bc1f8d03c105524bafc32be23bcf229586e95540fc5785a37c"
+  version "0.6.0"
+  sha256 "2d150777906d1f169ebb12c210a07fc4d2e828004e5226d6ee92a9b8aed8bfe2"
 
   url "https://github.com/steipete/Nameplate/releases/download/v#{version}/Nameplate-#{version}.zip"
   name "Nameplate"
