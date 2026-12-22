@@ -1,18 +1,18 @@
 class Sag < Formula
   desc "Command-line ElevenLabs TTS with mac-style flags"
   homepage "https://github.com/steipete/sag"
-  version "0.6.2"
+  version "0.7.0"
   license "MIT"
 
   on_macos do
     depends_on macos: :sequoia
 
     if Hardware::CPU.arm?
-      url "https://github.com/steipete/sag/releases/download/v0.6.2/sag_0.6.2_darwin_arm64.tar.gz"
-      sha256 "63f7cc474913bde1a1720ac778ba35827e6cf493dd50e724890ef439b1747b9f"
+      url "https://github.com/steipete/sag/releases/download/v0.7.0/sag_0.7.0_darwin_arm64.tar.gz"
+      sha256 "60c7f1017ffdd20af21ca961156c2fdc34c989ee83d046000debe3d785dc885d"
     else
-      url "https://github.com/steipete/sag/releases/download/v0.6.2/sag_0.6.2_darwin_amd64.tar.gz"
-      sha256 "1c24487a0eaffaf411618d3b78aca1d18695ebc6c8a6ae14d4cbfdb2a0cd5cff"
+      url "https://github.com/steipete/sag/releases/download/v0.7.0/sag_0.7.0_darwin_amd64.tar.gz"
+      sha256 "7f06d641bb28683e7d723a64523ad5c1f4a15609b1fc04bd964112ac2af1cef9"
     end
   end
 
@@ -21,11 +21,11 @@ class Sag < Formula
     depends_on "alsa-lib"
 
     if Hardware::CPU.arm?
-      url "https://github.com/steipete/sag/releases/download/v0.6.2/sag_0.6.2_linux_arm64.tar.gz"
-      sha256 "ec690327275010ff1d2ea55524b40841599a1b417374674870dfd28b7a00bdff"
+      url "https://github.com/steipete/sag/releases/download/v0.7.0/sag_0.7.0_linux_arm64.tar.gz"
+      sha256 "63c07afbe0cc433898bcc0de6080c663eaebe326a9ec28ce8ebf6ce73743d9ca"
     else
-      url "https://github.com/steipete/sag/releases/download/v0.6.2/sag_0.6.2_linux_amd64.tar.gz"
-      sha256 "cb36b95f5cd4fb0d1ba11c21f89eecef02b69a88225c26560e430d31a082560b"
+      url "https://github.com/steipete/sag/releases/download/v0.7.0/sag_0.7.0_linux_amd64.tar.gz"
+      sha256 "667b6bc897a9f7b4f0e8e5c2409048724b5a7655b21319863acb2194b759ccfe"
     end
   end
 
