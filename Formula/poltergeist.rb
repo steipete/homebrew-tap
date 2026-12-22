@@ -1,8 +1,8 @@
 class Poltergeist < Formula
   desc "Universal file watcher with auto-rebuild for any language or build system"
   homepage "https://github.com/steipete/poltergeist"
-  url "https://github.com/steipete/poltergeist/releases/download/v2.1.15/poltergeist-macos-universal-v2.1.15.tar.gz"
-  sha256 "09720616dc48ba5ec6d3f6215b4d4b7c7e9b2bbdfca03f315055d2b860b0d692"
+  url "https://github.com/steipete/poltergeist/releases/download/v2.2.0/poltergeist-macos-universal-v2.2.0.tar.gz"
+  sha256 "a653c4682ee04f4c97f04771acdfb99629898a414c387ab253dd29912ceb6a45"
   license "MIT"
 
   depends_on :macos
