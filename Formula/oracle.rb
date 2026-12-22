@@ -3,8 +3,8 @@ require "language/node"
 class Oracle < Formula
   desc "Bundle prompts + files for second-model review"
   homepage "https://github.com/steipete/oracle"
-  url "https://github.com/steipete/oracle/releases/download/v0.27.2/oracle-0.27.2.tgz"
-  sha256 "859d31ce703dc8150a4016621695b9cfa86fd6bff49130fb2ecc5531c9f3ac6f"
+  url "https://github.com/steipete/oracle/releases/download/v0.27.3/oracle-0.27.3.tgz"
+  sha256 "5c02d087b7f0f091dea2da6bb0d9ab784479229961adb6877eba6c98b9e5d725"
   license "MIT"
 
   depends_on "pnpm" => :build
