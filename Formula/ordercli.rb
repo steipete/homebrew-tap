@@ -1,26 +1,26 @@
 class Ordercli < Formula
   desc "Multi-provider order CLI (Foodora, Deliveroo)"
   homepage "https://github.com/steipete/ordercli"
-  version "0.2.5"
+  version "0.2.6"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/steipete/ordercli/releases/download/v0.2.5/ordercli_0.2.5_darwin_arm64.tar.gz"
-      sha256 "3824c8d9e2053dc1bb43c839c9707455bf98be69def24dfe70173673a9a2d1c4"
+      url "https://github.com/steipete/ordercli/releases/download/v0.2.6/ordercli_0.2.6_darwin_arm64.tar.gz"
+      sha256 "e7d8baf850b48e3e131fcaae136ce66fc5a4d6aebde55acf47057fd39c7c55dd"
     else
-      url "https://github.com/steipete/ordercli/releases/download/v0.2.5/ordercli_0.2.5_darwin_amd64.tar.gz"
-      sha256 "2e75711555f1a9a577bd14fb6b327726d857ae972d03ac5f867c2246453bdbef"
+      url "https://github.com/steipete/ordercli/releases/download/v0.2.6/ordercli_0.2.6_darwin_amd64.tar.gz"
+      sha256 "bcae1571abcda559716ab8b93100d04f9fec22ba5db77105e9742573fe64adf3"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
-      url "https://github.com/steipete/ordercli/releases/download/v0.2.5/ordercli_0.2.5_linux_arm64.tar.gz"
-      sha256 "7f84a5a3fbc60f452e9929456170c9572aa5449de4ee4dae77cd7bb77a64b011"
+      url "https://github.com/steipete/ordercli/releases/download/v0.2.6/ordercli_0.2.6_linux_arm64.tar.gz"
+      sha256 "08da6bf50d2c230a9c4fa28fc0992082e8d5134ee4a07929025e2cf2eb962736"
     else
-      url "https://github.com/steipete/ordercli/releases/download/v0.2.5/ordercli_0.2.5_linux_amd64.tar.gz"
-      sha256 "7ca74028493a6cb481cf3f9a5beae5e03fb4e236d9bd33857ee376b015a3deac"
+      url "https://github.com/steipete/ordercli/releases/download/v0.2.6/ordercli_0.2.6_linux_amd64.tar.gz"
+      sha256 "5febd62bf610cfc9325819b7a1cd8cf89f033050376c3c41144e40d7461b2885"
     end
   end
 
