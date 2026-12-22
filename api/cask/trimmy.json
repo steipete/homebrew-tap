@@ -73,10 +73,10 @@
   "pinned_version": null,
   "rename": [],
   "ruby_source_checksum": {
-    "sha256": "be99945939dafa8c0d11f29e1ddadb677ca24717b59a0354e75a8b818a664032"
+    "sha256": "bfbff47acbe0225334f84f20a9adaadd35887b4fd487839b6d879764aea87134"
   },
   "ruby_source_path": "Casks/trimmy.rb",
-  "sha256": "d685905fc40554810780872b0cff767d740355e7f4df8678aadace1160586fdc",
+  "sha256": "04d316524dd2f1b454e5b5291cd3f2b517ba20d621e0507cf24d26a9786d7e56",
   "skip_livecheck": false,
   "supported_platforms": [
     "arm64_golden_gate",
@@ -84,10 +84,10 @@
     "arm64_sequoia"
   ],
   "tap": "steipete/tap",
-  "tap_git_head": "d216a92642e6cf97809b68928285ad1ee0a0ea96",
+  "tap_git_head": "dc2a8d3b25da33c293b0444f11a91cd2f71363dc",
   "token": "trimmy",
-  "url": "https://github.com/steipete/Trimmy/releases/download/v0.12.0/Trimmy-0.12.0.zip",
+  "url": "https://github.com/steipete/Trimmy/releases/download/v0.12.1/Trimmy-0.12.1.zip",
   "url_specs": {},
   "variations": {},
-  "version": "0.12.0"
+  "version": "0.12.1"
 }

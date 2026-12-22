@@ -74,10 +74,10 @@
   "pinned_version": null,
   "rename": [],
   "ruby_source_checksum": {
-    "sha256": "4ff0cf8edb7cabc873e30d49af555c0bf1bcb3c5b24e8478086bf88d344da340"
+    "sha256": "14f93eb0b222456ba6007abe276c647b3991869f55331681a600c2918920fb44"
   },
   "ruby_source_path": "Casks/nameplate.rb",
-  "sha256": "03df4de0e76066bc1f8d03c105524bafc32be23bcf229586e95540fc5785a37c",
+  "sha256": "2d150777906d1f169ebb12c210a07fc4d2e828004e5226d6ee92a9b8aed8bfe2",
   "skip_livecheck": false,
   "supported_platforms": [
     "arm64_golden_gate",
@@ -85,10 +85,10 @@
     "arm64_sequoia"
   ],
   "tap": "steipete/tap",
-  "tap_git_head": "d216a92642e6cf97809b68928285ad1ee0a0ea96",
+  "tap_git_head": "dc2a8d3b25da33c293b0444f11a91cd2f71363dc",
   "token": "nameplate",
-  "url": "https://github.com/steipete/Nameplate/releases/download/v0.5.4/Nameplate-0.5.4.zip",
+  "url": "https://github.com/steipete/Nameplate/releases/download/v0.6.0/Nameplate-0.6.0.zip",
   "url_specs": {},
   "variations": {},
-  "version": "0.5.4"
+  "version": "0.6.0"
 }
