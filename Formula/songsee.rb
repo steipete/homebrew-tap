@@ -1,8 +1,8 @@
 class Songsee < Formula
   desc "Spectral visualization CLI for audio files"
   homepage "https://github.com/openclaw/songsee"
-  url "https://github.com/openclaw/songsee/archive/refs/tags/v0.1.5.tar.gz"
-  sha256 "5513b18c3dc15d72487c095b3e5d192b34c2cf558aeb167b4692a43dd10c30eb"
+  url "https://github.com/openclaw/songsee/archive/refs/tags/v0.1.6.tar.gz"
+  sha256 "e695ab169d9b9ef540fcb8053dfcf87bc4f8067c5217d7142b683efa40b8f62c"
   license "MIT"
 
   depends_on "go" => :build
