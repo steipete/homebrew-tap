@@ -19,6 +19,18 @@ brew install steipete/tap/<name>
 brew install --cask steipete/tap/<name>
 ```
 
+## Moved Packages
+
+`clawdex`, `crabbox`, `discrawl`, `gogcli`, `goplaces`, `octopool`, `peekaboo`, `telecrawl`, `wacli` and `wacrawl` now live in `openclaw/tap`. Homebrew moves an existing installation by itself only if you already use and trust that tap. Otherwise, the old version stays installed. Move it once by hand, for example:
+
+```bash
+brew tap openclaw/tap
+brew trust openclaw/tap/peekaboo
+brew reinstall --formula openclaw/tap/peekaboo
+```
+
+`summarize` moved to Homebrew itself: run `brew reinstall --formula homebrew/core/summarize`.
+
 ## Packages
 
 ### Formulae
@@ -27,9 +39,7 @@ brew install --cask steipete/tap/<name>
 - `birdclaw` — Local Twitter memory for archives, DMs, likes, bookmarks, and moderation
 - `camsnap` — One command to grab frames, clips, or motion alerts from RTSP/ONVIF cams
 - `canvas` — Visual workspace for agents
-- `clawdex` — Local contact index backed by Markdown and Git
 - `codexbar` — CodexBar CLI for macOS and Linux
-- `crabbox` — Remote software testing and execution
 - `eightctl` — Control Eight Sleep Pods from the terminal
 - `gifgrep` — Search for GIFs from the command line
 - `imsg` — Send and read iMessage / SMS from the terminal
@@ -37,7 +47,6 @@ brew install --cask steipete/tap/<name>
 - `nameplate` — Click-through identity overlays for Linux remote-desktop fleets
 - `oracle` — Bundle prompts + files for second-model review
 - `ordercli` — Multi-provider order CLI (Foodora, Deliveroo)
-- `peekaboo` — macOS screenshots and image analysis
 - `poltergeist` — Universal file watcher with auto-rebuild for any language or build system
 - `remindctl` — Manage Apple Reminders
 - `sag` — Command-line ElevenLabs TTS with mac-style flags
@@ -83,7 +92,7 @@ python3 .github/scripts/generate_cask_api.py
 
 The generator defaults to `steipete/tap` when `--tap` is omitted. An explicit blank tap is an error.
 
-OpenClaw-owned formulae live in `openclaw/tap`; migrated names are listed in `tap_migrations.json`.
+OpenClaw-owned formulae live in `openclaw/tap`; migrated names are listed in `tap_migrations.json`. See [Moved Packages](#moved-packages) for what users need to do.
 
 ## Validation
 
