@@ -26,11 +26,10 @@ brew install --cask steipete/tap/<name>
 ```bash
 brew tap openclaw/tap
 brew trust openclaw/tap/peekaboo
-brew uninstall peekaboo
-brew install openclaw/tap/peekaboo
+brew reinstall --formula openclaw/tap/peekaboo
 ```
 
-`summarize` moved to Homebrew itself: `brew uninstall summarize && brew install summarize`.
+`summarize` moved to Homebrew itself: run `brew reinstall --formula homebrew/core/summarize`.
 
 ## Packages
 
