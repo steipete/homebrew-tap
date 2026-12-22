@@ -1,26 +1,26 @@
 class Codexbar < Formula
   desc "Menu bar usage and status CLI"
   homepage "https://github.com/steipete/CodexBar"
-  version "0.87.0"
+  version "0.88.0"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.arm?
       url "https://github.com/steipete/CodexBar/releases/download/v#{version}/CodexBarCLI-v#{version}-macos-arm64.tar.gz"
-      sha256 "caebb298fd9fb7f1f6b9cece5ded88d64858af15c55448e7ddb09356048a4c21"
+      sha256 "1e8481c737860c76c7e6306796f88fa09fcc899754af03fd5166afa7c00984cf"
     else
       url "https://github.com/steipete/CodexBar/releases/download/v#{version}/CodexBarCLI-v#{version}-macos-x86_64.tar.gz"
-      sha256 "de5d5758df2530da1942b26bf6e8d2738d91eeabbc0b404bee408ad6c543adbf"
+      sha256 "d800768cd9fdb4d323ea9aa22b8eebe02ac9a6b2753904170aff6b3971e93b09"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
       url "https://github.com/steipete/CodexBar/releases/download/v#{version}/CodexBarCLI-v#{version}-linux-aarch64.tar.gz"
-      sha256 "6f6ec84bfac56cbe0010a5cab7b8870491fc7e0b7c107db4109c877ca0652c6b"
+      sha256 "c80bed488da384321ce5ccd65ae7c69d7f953bf5b4debd6bda051e1a4951b7bd"
     else
       url "https://github.com/steipete/CodexBar/releases/download/v#{version}/CodexBarCLI-v#{version}-linux-x86_64.tar.gz"
-      sha256 "5475cdc4fdc024d54d5bf530f6cb9b080d7e3a06ad9adc78614c2383fefd1558"
+      sha256 "143b52909a182ad56a97f216b5a33fbf5b8510993bd3a1e94f4ba1485a0d9c8c"
     end
   end
 
