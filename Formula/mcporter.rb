@@ -3,8 +3,8 @@ require "language/node"
 class Mcporter < Formula
   desc "Model Context Protocol runtime and CLI generator"
   homepage "https://github.com/openclaw/mcporter"
-  url "https://github.com/openclaw/mcporter/releases/download/v0.19.1/mcporter-0.19.1.tgz"
-  sha256 "4c8957a8dfa4cc25cdd55f5bdefee4b8e86a4a0e7beda14d2e387405a355b49d"
+  url "https://github.com/openclaw/mcporter/releases/download/v0.19.2/mcporter-0.19.2.tgz"
+  sha256 "7b60c7c69fd0aed82ec695aba881da42a917dda47e7953419fd9e59667c562c2"
   license "MIT"
 
   depends_on "node"
