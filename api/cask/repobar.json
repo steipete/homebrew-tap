@@ -74,10 +74,10 @@
   "pinned_version": null,
   "rename": [],
   "ruby_source_checksum": {
-    "sha256": "5de32bab1b2e2def0c0bbae69549e602fe98d78df0753851eaca6e405ab687c4"
+    "sha256": "dcbc66bd329e7f044ee45fbdcdde85ccc9dcc6cd37502ee7d36a5ffa47e0ee01"
   },
   "ruby_source_path": "Casks/repobar.rb",
-  "sha256": "2fd21121b7a5e58ace12e3450fcede37f00a1b9a0fbce6f3dc45a9766b89afa7",
+  "sha256": "3a6b90e5e296d007f1b3d09511f0706aea70f671fdd4d75ad04276792725e545",
   "skip_livecheck": false,
   "supported_platforms": [
     "golden_gate",
@@ -88,10 +88,10 @@
     "arm64_sequoia"
   ],
   "tap": "steipete/tap",
-  "tap_git_head": "8ff6716e32c68da1e35afaf2cefa18a6cf8775dc",
+  "tap_git_head": "ac58be3617fad15cfc6da535a5c5236dfecb73b7",
   "token": "repobar",
-  "url": "https://github.com/steipete/RepoBar/releases/download/v0.13.0/RepoBar-0.13.0.zip",
+  "url": "https://github.com/steipete/RepoBar/releases/download/v0.13.1/RepoBar-0.13.1.zip",
   "url_specs": {},
   "variations": {},
-  "version": "0.13.0"
+  "version": "0.13.1"
 }
