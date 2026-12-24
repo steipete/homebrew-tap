@@ -81,10 +81,10 @@
   "pinned_version": null,
   "rename": [],
   "ruby_source_checksum": {
-    "sha256": "73c1de76b9bce5981d70c30333eda015752461f0f3527f2476f17f1e9327f2d0"
+    "sha256": "5c0a8e507c36ba3c6b957550b5f5ec625bfb23ae3df8c494161394afc2149822"
   },
   "ruby_source_path": "Casks/codexbar.rb",
-  "sha256": "622b28e0951f545a27e5f3f4586cc5a1539b5e312970ad10f1243a973f428cc6",
+  "sha256": "bfe48cd1132746d1dc79897cb6e1f369d2a05249f4e5b52c2d6508554feb325c",
   "skip_livecheck": false,
   "supported_platforms": [
     "golden_gate",
@@ -97,10 +97,10 @@
     "arm64_sonoma"
   ],
   "tap": "steipete/tap",
-  "tap_git_head": "69fc6117c95e74f1743e8a4b23f93ad3eae2bb2b",
+  "tap_git_head": "79ace944e1a5f6d25458e23a87cf101c43894c6c",
   "token": "codexbar",
-  "url": "https://github.com/steipete/CodexBar/releases/download/v0.88.2/CodexBar-macos-universal-0.88.2.zip",
+  "url": "https://github.com/steipete/CodexBar/releases/download/v0.88.3/CodexBar-macos-universal-0.88.3.zip",
   "url_specs": {},
   "variations": {},
-  "version": "0.88.2"
+  "version": "0.88.3"
 }
